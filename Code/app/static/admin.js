@@ -1402,12 +1402,16 @@ document.addEventListener("DOMContentLoaded", () => {
 document.addEventListener("DOMContentLoaded", async () => {
  const form=document.getElementById("operating-form"); if(!form)return;
  const fields=document.getElementById("operating-fields"), msg=document.getElementById("operating-message");
- const keys=["auto_assign","assignment_notice","sla_notice","rating_enabled"];
+ const keys=["auto_assign","assignment_notice","sla_notice","rating_enabled","heli_chat_enabled","heli_classify_enabled","heli_solution_enabled","recovery_enabled"];
+ const notice=(text,kind="info")=>{msg.textContent=text;msg.dataset.kind=kind;};
+ const defaults={"max_active_tickets": 10, "auto_close_enabled": true, "auto_close_days": 3, "reopen_limit_enabled": true, "reopen_days": 3, "sla_warning_minutes": 30, "recovery_expiry_minutes": 15};
+ const numbers=["max_active_tickets","auto_close_days","reopen_days","sla_warning_minutes","recovery_expiry_minutes"];
+ keys.push(...Object.keys(defaults));
  const input=k=>document.getElementById("setting-"+k);
- const render=data=>keys.forEach(k=>{input(k).checked=data[k]===true;});
- try{render(await apiRequest("/admin/operating-settings"));fields.disabled=false;}catch(e){msg.textContent=e.message;return;}
- document.getElementById("operating-default").onclick=()=>{render(Object.fromEntries(keys.map(k=>[k,true])));msg.textContent="Đã chọn mặc định. Nhấn Lưu cấu hình để áp dụng.";};
- form.addEventListener("submit",async e=>{e.preventDefault();const data=Object.fromEntries(keys.map(k=>[k,input(k).checked]));fields.disabled=true;try{render(await apiRequest("/admin/operating-settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}));msg.textContent="Đã lưu cấu hình.";}catch(err){msg.textContent=err.message;}finally{fields.disabled=false;}});
+ const render=data=>keys.forEach(k=>{if(numbers.includes(k))input(k).value=data[k];else input(k).checked=data[k]===true;});
+ try{render(await apiRequest("/admin/operating-settings"));fields.disabled=false;}catch(e){notice(e.message,"error");return;}
+ document.getElementById("operating-default").onclick=()=>{render({...Object.fromEntries(keys.map(k=>[k,true])),...defaults});notice("Đã chọn mặc định. Nhấn Lưu cấu hình để áp dụng.");};
+ form.addEventListener("submit",async e=>{e.preventDefault();const data=Object.fromEntries(keys.map(k=>[k,numbers.includes(k)?Number(input(k).value):input(k).checked]));fields.disabled=true;try{render(await apiRequest("/admin/operating-settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}));notice("Đã lưu cấu hình thành công.","success");}catch(err){notice(err.message,"error");}finally{fields.disabled=false;}});
 });
 
 
@@ -1434,3 +1438,31 @@ window.addEventListener('admin:authenticated', () => {
 });
 
 /* reset-password-feedback-fix */
+
+// OPERATING_HISTORY_GD6
+window.addEventListener('admin:authenticated',()=>{
+ const $=id=>document.getElementById(id), panel=$('operating-history'); if(!panel)return;
+ let page=1, busy=false;
+ const prev=$('oh-prev'), next=$('oh-next'), rows=$('oh-rows'), status=$('oh-status');
+ const fmt=v=>typeof v==='boolean'?(v?'Bật':'Tắt'):String(v);
+ async function load(){
+  if(busy)return; busy=true; prev.disabled=next.disabled=true; rows.replaceChildren(); status.textContent='Đang tải...';
+  try{
+   const params=new URLSearchParams({page:String(page),group:$('oh-group').value,q:$('oh-q').value.trim()});
+   if($('oh-from').value)params.set('from_date',$('oh-from').value);
+   if($('oh-to').value)params.set('to_date',$('oh-to').value);
+   const data=await apiRequest('/admin/operating-settings/history?'+params);
+   for(const item of data.items){
+    const tr=rows.insertRow(), label=document.querySelector('label[for="setting-'+item.key+'"]');
+    const values=[new Date(item.created_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),item.actor+(item.email?' ('+item.email+')':''),label?.textContent||item.key,fmt(item.old),fmt(item.new)];
+    values.forEach((v,i)=>{const td=tr.insertCell();td.textContent=v;if(i===3)td.className='oh-old';if(i===4)td.className='oh-new';});
+   }
+   status.textContent=data.total?`Trang ${page} / ${Math.ceil(data.total/20)} · ${data.total} thay đổi`:'Không có thay đổi phù hợp.';
+   prev.disabled=page<=1;next.disabled=page*20>=data.total;
+  }catch(e){status.textContent=e.message;}finally{busy=false;}
+ }
+ $('operating-history-open').onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden){page=1;load();}};
+ $('operating-history-filter').onsubmit=e=>{e.preventDefault();if(!busy){page=1;load();}};
+ prev.onclick=()=>{if(!busy&&page>1){page--;load();}};next.onclick=()=>{if(!busy){page++;load();}};
+ $('operating-form').addEventListener('submit',()=>{if(!panel.hidden){panel.hidden=true;}});
+});

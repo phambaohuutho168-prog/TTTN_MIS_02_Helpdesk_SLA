@@ -69,7 +69,8 @@ async def process_sla_escalations(
 ) -> EscalationRunResult:
     now = as_utc(now or datetime.now(timezone.utc))
     from app.services.operating_settings_service import read_settings
-    send_notice = (await read_settings(session))["sla_notice"]
+    config = await read_settings(session)
+    send_notice = config["sla_notice"]
     records = await escalation_repository.list_worker_candidates(session)
     admins = await escalation_repository.list_active_admins(session)
     created_events = 0
@@ -91,6 +92,7 @@ async def process_sla_escalations(
                 warning_percent=record.policy.warning_percent,
                 escalation_percent=record.policy.escalation_percent,
                 priority_level=record.ticket.priority.priority_level,
+                warning_minutes=config["sla_warning_minutes"],
             )
             if not thresholds:
                 continue
@@ -148,6 +150,8 @@ async def process_sla_escalations(
                         "event_type": threshold.event_type,
                         "threshold_percent": threshold.threshold_percent,
                         "progress_percent": metrics.progress_percent,
+                        "warning_minutes": config["sla_warning_minutes"],
+                        "remaining_seconds": metrics.remaining_seconds,
                         "recipient_ids": recipient_ids,
                     },
                     reason="SLA worker phát hiện runtime đạt ngưỡng.",

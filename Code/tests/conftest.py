@@ -123,6 +123,12 @@ async def test_engine():
     )
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
+    # Legacy scenarios explicitly exercise manual assignment.
+    from app.models.operating_settings import OperatingSettings
+    from app.services.operating_settings_service import DEFAULTS
+    async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+        session.add(OperatingSettings(id=1, **dict(DEFAULTS, auto_assign=False)))
+        await session.commit()
     yield engine
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.drop_all)

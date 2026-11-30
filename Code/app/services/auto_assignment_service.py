@@ -14,7 +14,8 @@ from app.services import notification_service
 
 async def auto_assign_new_ticket(session, ticket, requester):
     from app.services.operating_settings_service import read_settings
-    if not (await read_settings(session))["auto_assign"]:
+    config = await read_settings(session)
+    if not config["auto_assign"]:
         return None
     # Serialize automatic selections on PostgreSQL; SQLite already serializes writes.
     role_id = await session.scalar(select(Role.role_id).where(
@@ -34,7 +35,8 @@ async def auto_assign_new_ticket(session, ticket, requester):
         select(User.user_id).join(UserRole, UserRole.user_id == User.user_id)
         .outerjoin(load, load.c.uid == User.user_id)
         .where(UserRole.role_id == role_id, User.is_active.is_(True),
-               User.must_change_password.is_(False), User.user_id != requester.user_id)
+               User.must_change_password.is_(False), User.user_id != requester.user_id,
+               func.coalesce(load.c.n, 0) < config["max_active_tickets"])
         .order_by(func.coalesce(load.c.n, 0), User.user_id).limit(1)
         .with_for_update(of=User)
     )

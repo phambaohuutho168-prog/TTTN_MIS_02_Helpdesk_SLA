@@ -940,7 +940,7 @@
                     required
                 >
 
-                <a href="/account/recovery" style="justify-self:end">Quên mật khẩu?</a>
+                <a id="recovery-link" href="/account/recovery" style="justify-self:end;display:none">Quên mật khẩu?</a><script defer src="/static/recovery-features.js"></script>
 
                 <button id="login-button" class="button button--primary" type="submit">
                     Đăng nhập
@@ -1351,6 +1351,8 @@
 </dialog>
 
 <link rel="stylesheet" href="/static/heli.css">
+<link rel="stylesheet" href="/static/heli-features.css">
+<script defer src="/static/heli-features.js"></script>
 <script defer src="/static/heli.js"></script>
 </body>
 </html>

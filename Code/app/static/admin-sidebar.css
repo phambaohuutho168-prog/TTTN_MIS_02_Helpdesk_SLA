@@ -1,0 +1,10 @@
+#admin-shell.admin-sidebar-layout:not([hidden]){display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;align-items:start}
+#admin-main:has(.admin-sidebar-layout){max-width:1600px;width:100%;box-sizing:border-box}
+.admin-side-nav{position:sticky;top:90px;max-height:calc(100vh - 110px);overflow:auto;background:#fff;border:1px solid #dde3ed;border-radius:14px;padding:14px;box-sizing:border-box}
+.admin-side-nav h2{font-size:12px;letter-spacing:.08em;color:#647086;margin:8px 10px 14px}
+.admin-side-nav a{display:flex;align-items:center;gap:10px;padding:12px 10px;border-radius:9px;text-decoration:none;color:#334155;font-size:14px;font-weight:600;margin:3px 0}
+.admin-side-nav a:hover{background:#f1f5f9}.admin-side-nav a[aria-current=page]{background:#e8efff;color:#2454b5;box-shadow:inset 3px 0 #2454b5}
+.admin-side-nav svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.admin-side-content{min-width:0}.admin-side-content>[data-admin-view][data-admin-inactive]{display:none!important}
+.admin-side-content .admin-create-panel{width:100%;max-width:100%;box-sizing:border-box}
+@media(max-width:900px){#admin-shell.admin-sidebar-layout:not([hidden]){grid-template-columns:minmax(0,1fr);gap:16px}.admin-side-nav{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:4px}.admin-side-nav h2{width:100%;margin:4px 8px}.admin-side-nav a{flex:1 1 145px;margin:0}.admin-side-content .admin-heading{flex-wrap:wrap}}

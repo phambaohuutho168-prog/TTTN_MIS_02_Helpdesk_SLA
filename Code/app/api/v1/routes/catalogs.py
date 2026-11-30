@@ -178,7 +178,7 @@ async def update_priority(
         message="Cập nhật mức ưu tiên thành công.",
     )
 
-from pydantic import BaseModel, StrictBool
+from pydantic import BaseModel, StrictBool, Field as OperatingField
 from sqlalchemy import select as settings_select
 from sqlalchemy.exc import IntegrityError as SettingsIntegrityError
 from app.models.operating_settings import OperatingSettings
@@ -191,6 +191,17 @@ class OperatingSettingsPayload(BaseModel):
     assignment_notice: StrictBool
     sla_notice: StrictBool
     rating_enabled: StrictBool
+    max_active_tickets: int = OperatingField(strict=True, ge=1, le=100)
+    auto_close_enabled: StrictBool
+    auto_close_days: int = OperatingField(strict=True, ge=1, le=30)
+    reopen_limit_enabled: StrictBool
+    reopen_days: int = OperatingField(strict=True, ge=1, le=30)
+    sla_warning_minutes: int = OperatingField(strict=True, ge=1, le=1440)
+    heli_chat_enabled: StrictBool
+    heli_classify_enabled: StrictBool
+    heli_solution_enabled: StrictBool
+    recovery_enabled: StrictBool
+    recovery_expiry_minutes: int = OperatingField(strict=True, ge=5, le=60)
 
 @admin_router.get("/operating-settings")
 async def get_operating_settings(request: Request, context: AdminContext, session: Annotated[AsyncSession, Depends(get_db)]):
@@ -208,9 +219,10 @@ async def save_operating_settings(request: Request, payload: OperatingSettingsPa
             setattr(row, key, value)
     try:
         await session.flush()
-        await settings_audit.append_audit(session, actor_user_id=context.user.user_id,
-            action_code="SYSTEM_SETTINGS_CHANGED", entity_type="SYSTEM_SETTINGS", entity_id=1,
-            old_value=old, new_value=new, ip_address=request.client.host if request.client else None)
+        if old != new:
+            await settings_audit.append_audit(session, actor_user_id=context.user.user_id,
+                action_code="SYSTEM_SETTINGS_CHANGED", entity_type="SYSTEM_SETTINGS", entity_id=1,
+                old_value=old, new_value=new, ip_address=request.client.host if request.client else None)
         await session.commit()
     except SettingsIntegrityError:
         await session.rollback()
@@ -286,3 +298,56 @@ async def create_sla_admin_version(request: Request, priority_id: int, payload: 
     await audit_repository.append_audit(session,actor_user_id=context.user.user_id,action_code='SLA_POLICY_VERSION_CREATED',entity_type='SLA_POLICY',entity_id=new.sla_policy_id,old_value={'policies':old},new_value=data,ip_address=request.client.host if request.client else None)
     await session.commit()
     return success_response(request,data=data,message='Đã tạo phiên bản SLA mới.')
+
+
+# OPERATING_HISTORY_GD6
+from app.models.audit_log import AuditLog as OperatingAudit
+from app.models.user import User as OperatingActor
+from datetime import date, timedelta
+from sqlalchemy import or_
+
+OPERATING_HISTORY_GROUPS = {
+    "assignment": ("auto_assign", "max_active_tickets"),
+    "lifecycle": ("auto_close_enabled", "auto_close_days", "reopen_limit_enabled", "reopen_days"),
+    "sla": ("assignment_notice", "sla_notice", "sla_warning_minutes"),
+    "heli": ("heli_chat_enabled", "heli_classify_enabled", "heli_solution_enabled"),
+    "security": ("recovery_enabled", "recovery_expiry_minutes"),
+    "quality": ("rating_enabled",),
+}
+
+@admin_router.get("/operating-settings/history")
+async def operating_history(request: Request, context: AdminContext, session: Annotated[AsyncSession, Depends(get_db)],
+    group: str = "all", q: str = Query("", max_length=150), from_date: date | None = None,
+    to_date: date | None = None, page: int = Query(1, ge=1, le=100000)):
+    if group != "all" and group not in OPERATING_HISTORY_GROUPS:
+        raise AppError(400, "INVALID_GROUP", "Nhóm cấu hình không hợp lệ.")
+    if from_date and to_date and from_date > to_date:
+        raise AppError(400, "INVALID_DATE", "Khoảng ngày không hợp lệ.")
+    tz = timezone(timedelta(hours=7))
+    stmt = select(OperatingAudit, OperatingActor.full_name, OperatingActor.email).outerjoin(
+        OperatingActor, OperatingActor.user_id == OperatingAudit.actor_user_id).where(
+        OperatingAudit.action_code == "SYSTEM_SETTINGS_CHANGED", OperatingAudit.entity_type == "SYSTEM_SETTINGS")
+    if from_date:
+        stmt = stmt.where(OperatingAudit.created_at >= datetime.combine(from_date, datetime.min.time(), tzinfo=tz))
+    if to_date:
+        stmt = stmt.where(OperatingAudit.created_at < datetime.combine(to_date + timedelta(days=1), datetime.min.time(), tzinfo=tz))
+    if q.strip():
+        term = q.strip()
+        stmt = stmt.where(or_(OperatingActor.full_name.icontains(term, autoescape=True), OperatingActor.email.icontains(term, autoescape=True)))
+    stmt = stmt.order_by(OperatingAudit.created_at.desc(), OperatingAudit.audit_id.desc())
+    keys = OPERATING_HISTORY_GROUPS[group] if group != "all" else tuple(k for ks in OPERATING_HISTORY_GROUPS.values() for k in ks)
+    items = []
+    total = 0
+    stream = await session.stream(stmt.execution_options(yield_per=200))
+    async for log, name, email in stream:
+        old, new = log.old_value_json or {}, log.new_value_json or {}
+        for key in keys:
+            if key not in old or key not in new or old[key] == new[key]:
+                continue
+            if type(old[key]) not in (bool, int) or type(new[key]) not in (bool, int):
+                continue
+            total += 1
+            if (page-1)*20 < total <= page*20:
+                items.append(dict(key=key, old=old[key], new=new[key], actor=name or "Không rõ", email=email,
+                    created_at=log.created_at.isoformat(), audit_id=log.audit_id))
+    return success_response(request, data=dict(items=items, total=total, page=page, page_size=20), message="Lấy lịch sử thành công.")

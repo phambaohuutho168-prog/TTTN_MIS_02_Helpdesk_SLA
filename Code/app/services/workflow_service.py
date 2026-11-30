@@ -502,22 +502,25 @@ async def reopen_ticket(
                 "RESOLUTION_RECORD_MISSING",
                 "Ticket RESOLVED chưa có bản ghi kết quả xử lý.",
             )
+        from app.services.operating_settings_service import read_settings
+        config = await read_settings(session)
+        window = timedelta(days=config["reopen_days"])
         if (
-            _as_utc(changed_at)
-            > _as_utc(latest_resolution.resolved_at) + REOPEN_WINDOW
+            config["reopen_limit_enabled"] and _as_utc(changed_at)
+            > _as_utc(latest_resolution.resolved_at) + window
         ):
             raise AppError(
                 409,
                 "REOPEN_WINDOW_EXPIRED",
-                "Đã quá thời hạn mở lại ticket trong vòng 72 giờ.",
+                f"Đã quá thời hạn mở lại ticket ({config['reopen_days']} ngày).",
             )
-        reopen_deadline = _as_utc(latest_resolution.resolved_at) + REOPEN_WINDOW
+        reopen_deadline = _as_utc(latest_resolution.resolved_at) + window
         return {
             "reopened_by": actor.user_id,
             "reopened_at": _as_utc(changed_at).isoformat(),
             "source_resolution_cycle": latest_resolution.cycle_no,
             "source_resolved_at": _as_utc(latest_resolution.resolved_at).isoformat(),
-            "reopen_window_expires_at": reopen_deadline.isoformat(),
+            "reopen_window_expires_at": reopen_deadline.isoformat() if config["reopen_limit_enabled"] else None,
             "sla_action": "PRESERVE_COMPLETED_CYCLES_UNTIL_RESUME",
             "next_resolution_cycle": sla_service.latest_resolution_cycle(ticket) + 1,
         }
@@ -643,13 +646,23 @@ async def auto_close_expired_tickets(
     *,
     now: datetime | None = None,
 ) -> int:
-    """Idempotently close RESOLVED tickets whose 72-hour window expired."""
+    """Idempotently close RESOLVED tickets whose configured window expired."""
 
     changed_at = now or datetime.now(timezone.utc)
+    from app.services.operating_settings_service import read_settings
+    config = await read_settings(session)
+    if not config["auto_close_enabled"]:
+        return 0
     ticket_ids = await workflow_repository.list_expired_resolved_ticket_ids(
         session,
-        resolved_before=changed_at - REOPEN_WINDOW,
+        resolved_before=changed_at - timedelta(days=config["auto_close_days"]),
     )
+    async def close_if_due(ticket, at):
+        current = await read_settings(session)
+        latest = max(ticket.resolutions, key=lambda r: r.cycle_no, default=None)
+        if not current["auto_close_enabled"] or latest is None or _as_utc(latest.resolved_at) > _as_utc(at) - timedelta(days=current["auto_close_days"]):
+            raise AppError(409, "AUTO_CLOSE_NOT_DUE", "Ticket chưa đến hạn tự động đóng.")
+        return await _set_close_metadata(ticket, at, closed_by=None)
     closed = 0
     for ticket_id in ticket_ids:
         try:
@@ -667,16 +680,12 @@ async def auto_close_expired_tickets(
                 response_code="TICKET_CLOSED",
                 message="Đóng ticket tự động thành công.",
                 ip_address=None,
-                side_effect=lambda ticket, at: _set_close_metadata(
-                    ticket,
-                    at,
-                    closed_by=None,
-                ),
+                side_effect=close_if_due,
                 now=changed_at,
             )
             closed += 1
         except AppError as exc:
-            if exc.code not in {"INVALID_STATE_TRANSITION", "TICKET_ALREADY_TERMINAL"}:
+            if exc.code not in {"INVALID_STATE_TRANSITION", "TICKET_ALREADY_TERMINAL", "AUTO_CLOSE_NOT_DUE"}:
                 raise
     return closed
 
