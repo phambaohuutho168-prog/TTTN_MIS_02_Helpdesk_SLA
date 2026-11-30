@@ -623,6 +623,7 @@
             listState.detailTicket = ticket;
 
             renderTicketDetail(ticket);
+            configureTicketAI(ticket);
             configureWorkflowSection(ticket);
 
             await Promise.all([
@@ -642,6 +643,7 @@
     }
 
     function resetTicketDetail() {
+        resetTicketAI();
         elements.detailLoading.hidden = false;
         elements.detailError.hidden = true;
         elements.detailError.textContent = "";
@@ -2652,4 +2654,95 @@
 
         return fallback;
     }
+
+    // TICKET_AI_V1
+    function aiText(id, text) { document.getElementById(id).textContent = text; }
+    // HELI_INLINE_VALIDATION_V1
+    const heliFields = [
+        ['ticket-create-title-input', 5, 'Vui lòng nhập tiêu đề.', 'Tiêu đề phải có ít nhất 5 ký tự.'],
+        ['ticket-create-description', 10, 'Vui lòng nhập mô tả chi tiết.', 'Mô tả chi tiết phải có ít nhất 10 ký tự.']
+    ];
+    function heliValidateField(spec, clear = false) {
+        const [id, min, empty, short] = spec;
+        const field = document.getElementById(id);
+        const errorId = id + '-heli-error';
+        let error = document.getElementById(errorId);
+        const value = field.value.trim();
+        const message = clear ? '' : (!value ? empty : (Array.from(value).length < min ? short : ''));
+        if (!error && message) {
+            error = document.createElement('div'); error.id = errorId;
+            error.style.cssText = 'color:#b91c1c;font-size:13px;margin-top:6px;';
+            error.setAttribute('aria-live','polite'); field.insertAdjacentElement('afterend',error);
+        }
+        if (error) { error.textContent = message; error.hidden = !message; }
+        field.classList.toggle('heli-field-invalid', !!message);
+        if (message) {
+            field.setAttribute('aria-invalid','true');
+            const ids = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+            if (!ids.includes(errorId)) ids.push(errorId);
+            field.setAttribute('aria-describedby',ids.join(' '));
+        } else {
+            field.removeAttribute('aria-invalid');
+            const ids = (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(x=>x && x!==errorId);
+            if(ids.length) field.setAttribute('aria-describedby',ids.join(' ')); else field.removeAttribute('aria-describedby');
+        }
+        return !message;
+    }
+    function heliValidateInputs() {
+        const invalid = heliFields.filter(spec=>!heliValidateField(spec));
+        if(invalid.length) document.getElementById(invalid[0][0]).focus();
+        return !invalid.length;
+    }
+    document.addEventListener('input', event=>{
+        const spec=heliFields.find(x=>x[0]===event.target.id);
+        if(spec && event.target.classList.contains('heli-field-invalid')) heliValidateField(spec);
+    });
+    document.addEventListener('reset', event=>{
+        if(event.target.id==='ticket-create-form') { heliFields.forEach(spec=>heliValidateField(spec,true)); aiText('ticket-ai-classify-result',''); }
+    });
+    let aiDetailGeneration = 0;
+    function resetTicketAI() {
+        aiDetailGeneration++;
+        document.getElementById('ticket-ai-solution').hidden = true;
+        aiText('ticket-ai-solution-result','');
+        document.getElementById('ticket-ai-solution-btn').disabled = false;
+    }
+    function configureTicketAI(ticket) {
+        document.getElementById('ticket-ai-solution').hidden = currentPrimaryRole() !== 'PROCESSOR';
+    }
+    document.addEventListener('click', async event => {
+        const button = event.target.closest('#ticket-ai-classify-btn, #ticket-ai-solution-btn');
+        if (!button || button.disabled) return;
+        if (button.id === 'ticket-ai-classify-btn') {
+            const title = document.getElementById('ticket-create-title-input');
+            const description = document.getElementById('ticket-create-description');
+            const category = document.getElementById('ticket-create-category');
+            const priority = document.getElementById('ticket-create-priority');
+            const output = 'ticket-ai-classify-result';
+            const t = title.value.trim(), d = description.value.trim();
+            if (!heliValidateInputs()) { aiText(output,''); return; }
+            button.disabled = true; aiText(output,'AI đang phân tích...');
+            try {
+                const result = await apiRequest('/heli/classify-ticket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:t,description:d})});
+                if (title.value.trim() !== t || description.value.trim() !== d || document.getElementById('ticket-create-form').hidden) { aiText(output,'Nội dung đã thay đổi. Hãy yêu cầu gợi ý lại.'); return; }
+                const c = [...category.options].find(o=>o.value===String(result.category_id));
+                const p = [...priority.options].find(o=>o.value===String(result.priority_id));
+                if (!c || !p) throw new Error('Danh mục đã thay đổi. Vui lòng thử lại.');
+                aiText(output,`Đề xuất: ${c.textContent} / ${p.textContent}\n${result.reason}\n${result.missing_info || ''}`);
+                const apply = document.createElement('button'); apply.type='button'; apply.className='button button--secondary'; apply.textContent='Áp dụng gợi ý';
+                apply.onclick=()=>{ if(title.value.trim()===t && description.value.trim()===d && !document.getElementById('ticket-create-form').hidden){category.value=c.value; priority.value=p.value; apply.remove();} else {aiText(output,'Nội dung đã thay đổi. Hãy yêu cầu gợi ý lại.');} };
+                document.getElementById(output).append(document.createElement('br'),apply);
+            } catch(e) { aiText(output,e.message); } finally { button.disabled=false; }
+        } else {
+            const id = listState.detailTicketId, generation = aiDetailGeneration;
+            if (!id || currentPrimaryRole() !== 'PROCESSOR') return;
+            button.disabled=true; aiText('ticket-ai-solution-result','AI đang phân tích...');
+            try {
+                const r=await apiRequest(`/heli/tickets/${id}/suggest-solution`,{method:'POST'});
+                if(generation!==aiDetailGeneration || !elements.detailDialog.open) return;
+                aiText('ticket-ai-solution-result',`Phân tích: ${r.analysis}\n\nHướng xử lý: ${r.solution}\n\nTài liệu tham khảo: ${(r.sources||[]).map(s=>s.title).join('; ') || 'Không có'}`);
+            } catch(e) { if(generation===aiDetailGeneration) aiText('ticket-ai-solution-result',e.message); } finally { if(generation===aiDetailGeneration) button.disabled=false; }
+        }
+    });
+
 })();
