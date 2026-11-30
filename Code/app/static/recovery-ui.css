@@ -1,0 +1,23 @@
+/* Recovery UI v1 - scoped to recovery page */
+.recovery-page {background:radial-gradient(ellipse at 50% 15%,#e5edff 0, #f4f7fc 60%); min-height:100vh;}
+.recovery-page .page-container {max-width:520px; padding:48px 20px; margin:0 auto;}
+.recovery-page .login-card {box-sizing:border-box; width:100%; max-width:none; padding:36px; border:1px solid #e0e7f1; border-radius:22px; background:#fff; box-shadow:0 18px 48px #19345c14; text-align:center;}
+.recovery-page [hidden] {display:none !important;}
+.recovery-icon {width:76px;height:76px;display:grid;place-items:center;margin:0 auto 20px;border-radius:24px;background:#eaf1ff;color:#2457d6;}
+.recovery-icon svg {width:38px;height:38px;}
+.recovery-eyebrow {font-size:11px;font-weight:800;letter-spacing:1.6px;color:#2457d6;margin-bottom:10px;}
+.recovery-page #heading {font-size:26px;line-height:1.25;margin:0 0 12px;color:#14233c;}
+.recovery-page #recovery-intro {color:#64748b;line-height:1.6;margin:0 0 24px;}
+.recovery-page .field-group {text-align:left;gap:10px;}
+.recovery-page .field-group > .button {width:100%;margin-top:8px;}
+.recovery-page #message {text-align:left;font-size:14px;line-height:1.65;padding:13px 15px;border-radius:12px;background:#eef3ff;color:#24498c;margin:18px 0;}
+.recovery-page #message:empty {display:none;}
+.recovery-page #message[data-state=error] {background:#fff1f2;color:#a61b30;}
+.recovery-page #message[data-state=success] {background:#edf7f2;color:#176345;}
+.recovery-page #recovery-help {text-align:left;background:#f6f8fc;border:1px solid #e5eaf2;padding:15px;border-radius:12px;color:#475569;font-size:13px;line-height:1.6;margin-bottom:20px;}
+.recovery-page #recovery-help p {margin:5px 0 0;}
+.recovery-actions {display:grid;gap:14px;margin-top:22px;}
+.recovery-back {color:#2457d6;font-weight:600;text-decoration:none;padding:8px;}
+.recovery-back:hover {text-decoration:underline;}
+.recovery-complete .recovery-icon {background:#e5f5ed;color:#16815d;}
+@media(max-width:520px){.recovery-page .page-container{padding:28px 14px}.recovery-page .login-card{padding:25px 20px}.recovery-page #heading{font-size:23px}}
