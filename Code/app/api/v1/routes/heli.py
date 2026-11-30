@@ -19,6 +19,17 @@ from app.core.response import success_response
 from app.database.redis import redis_client
 
 router = APIRouter(prefix="/heli", tags=["HELI"])
+from app.services.operating_settings_service import read_settings
+
+@router.get("/features")
+async def heli_features(request: Request, context: AnyBusinessRoleContext, session: Annotated[AsyncSession, Depends(get_db)]):
+    config = await read_settings(session)
+    return success_response(request, data={k: config[k] for k in ['heli_chat_enabled', 'heli_classify_enabled', 'heli_solution_enabled']}, message="HELI features loaded.")
+
+async def require_heli_feature(session, key):
+    if not (await read_settings(session))[key]:
+        raise AppError(403, "HELI_DISABLED", "Tính năng HELI đã được quản trị viên tắt.")
+
 # HELI Conversation Memory 1.2
 class Turn(BaseModel):
     role: Literal["user", "model"]
@@ -53,6 +64,7 @@ async def heli_knowledge(question, history, session):
 
 @router.post("/chat")
 async def chat(request: Request, payload: Question, context: AnyBusinessRoleContext, session: Annotated[AsyncSession, Depends(get_db)]):
+    await require_heli_feature(session, 'heli_chat_enabled')
     key = settings.HELI_API_KEY.get_secret_value()
     model = settings.HELI_MODEL
     if not key or not re.fullmatch(r"[a-zA-Z0-9._-]+", model):
@@ -165,6 +177,7 @@ async def ticket_ai_generate(context, prompt, data):
 
 @router.post('/classify-ticket')
 async def classify_ticket(request: Request, payload: ClassificationInput, context: RequesterContext, session: Annotated[AsyncSession, Depends(get_db)]):
+    await require_heli_feature(session, 'heli_classify_enabled')
     cats = (await session.execute(select(Category).where(Category.is_active.is_(True)).order_by(Category.category_id))).scalars().all()
     pris = (await session.execute(select(Priority).where(Priority.is_active.is_(True)).order_by(Priority.priority_level))).scalars().all()
     if not cats or not pris: raise AppError(409,'CATALOG_EMPTY','Chưa có danh mục hoặc mức ưu tiên hoạt động.')
@@ -177,6 +190,7 @@ async def classify_ticket(request: Request, payload: ClassificationInput, contex
 
 @router.post('/tickets/{ticket_id}/suggest-solution')
 async def suggest_solution(request: Request, ticket_id: int, context: ProcessorContext, session: Annotated[AsyncSession, Depends(get_db)]):
+    await require_heli_feature(session, 'heli_solution_enabled')
     ticket = await ticket_detail_service.get_ticket_detail(session,ticket_id=ticket_id,current_user=context.user)
     if not ticket.current_assignee or ticket.current_assignee.user_id != context.user.user_id:
         raise AppError(403,'FORBIDDEN_ACTION','Chỉ người đang được phân công mới có thể yêu cầu gợi ý.')

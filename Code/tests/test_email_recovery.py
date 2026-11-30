@@ -12,7 +12,7 @@ def outbox(monkeypatch):
     monkeypatch.setattr(recovery.mail, "RESET_PUBLIC_URL", "https://example.org")
     monkeypatch.setattr(recovery.mail, "SMTP_HOST", "smtp.example.org")
     monkeypatch.setattr(recovery.mail, "SMTP_FROM", "help@example.org")
-    monkeypatch.setattr(recovery, "deliver", lambda address, token: messages.append(token))
+    monkeypatch.setattr(recovery, "deliver", lambda address, token, minutes: messages.append(token))
     return messages
 
 

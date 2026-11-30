@@ -13,7 +13,7 @@ async def test_dashboard_page_is_available_without_polluting_openapi(client):
 async def test_dashboard_loads_dedicated_local_assets(client):
     html = (await client.get("/dashboard")).text
     assert 'href="/static/dashboard.css"' in html
-    assert 'src="/static/dashboard.js"' in html
+    assert re.search(r'src="/static/dashboard\.js(?:\?[^"]+)?"', html)
     assert "https://" not in html
 
     assert (await client.get("/static/dashboard.css")).status_code == 200
@@ -120,7 +120,13 @@ async def test_dashboard_styles_target_supported_responsive_widths(client):
 
 
 async def test_home_page_links_to_dashboard_and_keeps_sla_legend(client):
-    html = (await client.get("/")).text
-    assert 'href="/dashboard"' in html
+    response = await client.get("/")
+    assert response.status_code == 302
+    assert response.headers["location"] == "/portal"
+    portal = await client.get("/portal")
+    assert portal.status_code == 200
+    assert 'href="/dashboard"' in portal.text
+    assert "portal-tickets.js" in portal.text
+    script = (await client.get("/static/portal-tickets.js")).text
     for code in ("ON_TRACK", "NEAR_DUE", "OVERDUE", "MET"):
-        assert f'data-sla-status="{code}"' in html
+        assert f"{code}:" in script

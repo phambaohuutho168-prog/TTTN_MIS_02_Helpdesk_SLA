@@ -25,6 +25,7 @@ from app.core.security import hash_password
 from app.database.redis import redis_client
 from app.database.session import get_db
 from app.models.user import User
+from app.services.operating_settings_service import read_settings
 from app.schemas.user import AdminPasswordResetRequest
 
 router = APIRouter()
@@ -54,21 +55,21 @@ class Reset(AdminPasswordResetRequest):
     token: str = Field(min_length=1, max_length=2048)
 
 
-def issue(user):
+def issue(user, minutes=15):
     return jwt.encode({
         "aud": AUDIENCE, "sub": str(user.user_id), "version": user.session_version,
         "email": user.email, "jti": secrets.token_urlsafe(20),
-        "exp": datetime.now(timezone.utc) + timedelta(minutes=15),
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=minutes),
     }, settings.SECRET_KEY.get_secret_value(), algorithm="HS256")
 
 
-def deliver(address, token):
+def deliver(address, token, minutes=15):
     message = EmailMessage()
     message["From"] = mail.SMTP_FROM
     message["To"] = address
     message["Subject"] = "Đặt lại mật khẩu Helpdesk"
     link = mail.RESET_PUBLIC_URL.rstrip("/") + "/account/recovery#token=" + token
-    message.set_content(f"Mở liên kết sau trong vòng 15 phút để đặt mật khẩu mới:\n{link}\n"
+    message.set_content(f"Mở liên kết sau trong vòng {minutes} phút để đặt mật khẩu mới:\n{link}\n"
                         "Nếu bạn không yêu cầu, bạn có thể bỏ qua email này.")
     try:
         with smtplib.SMTP(mail.SMTP_HOST, mail.SMTP_PORT, timeout=12) as smtp:
@@ -91,6 +92,13 @@ async def allow(key, maximum, seconds):
     return await redis_client.eval(script, 1, "recovery:" + digest, seconds) <= maximum
 
 
+@router.get("/account/recovery/features", include_in_schema=False)
+async def recovery_features(db: AsyncSession = Depends(get_db)):
+    from fastapi.responses import JSONResponse
+    config = await read_settings(db)
+    return JSONResponse({"enabled": config["recovery_enabled"]}, headers={"Cache-Control": "no-store"})
+
+
 @router.get("/account/recovery", include_in_schema=False)
 def recovery_page():
     return FileResponse(ROOT / "templates/recovery.html",
@@ -100,6 +108,10 @@ def recovery_page():
 @router.post("/account/recovery/request", status_code=202)
 async def request_link(body: Forgot, request: Request, tasks: BackgroundTasks,
                        db: AsyncSession = Depends(get_db)):
+    config = await read_settings(db)
+    if not config["recovery_enabled"]:
+        raise AppError(403, "RECOVERY_DISABLED", "Chức năng khôi phục mật khẩu đã được quản trị viên tắt.")
+    minutes = config["recovery_expiry_minutes"]
     origin = urlsplit(mail.RESET_PUBLIC_URL)
     if (origin.scheme != "https" or not origin.hostname or origin.path not in ("", "/")
             or origin.query or origin.fragment or not mail.SMTP_HOST or not mail.SMTP_FROM):
@@ -111,12 +123,14 @@ async def request_link(body: Forgot, request: Request, tasks: BackgroundTasks,
     if await allow("address:" + address, 1, 60):
         user = await db.scalar(select(User).where(func.lower(User.email) == address, User.is_active.is_(True)))
         if user:
-            tasks.add_task(deliver, user.email, issue(user))
+            tasks.add_task(deliver, user.email, issue(user, minutes), minutes)
     return {"message": "Nếu email thuộc tài khoản đang hoạt động, bạn sẽ nhận được liên kết đặt lại mật khẩu."}
 
 
 @router.post("/account/recovery/reset")
 async def reset_password(body: Reset, db: AsyncSession = Depends(get_db)):
+    if not (await read_settings(db))["recovery_enabled"]:
+        raise AppError(403, "RECOVERY_DISABLED", "Chức năng khôi phục mật khẩu đã được quản trị viên tắt.")
     invalid = AppError(400, "RESET_INVALID", "Liên kết đã hết hạn hoặc không còn hiệu lực. Hãy yêu cầu liên kết mới.")
     try:
         claims = jwt.decode(body.token, settings.SECRET_KEY.get_secret_value(),

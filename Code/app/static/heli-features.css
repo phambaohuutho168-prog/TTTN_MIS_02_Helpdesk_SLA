@@ -1,0 +1,1 @@
+html:not([data-heli-chat-enabled="true"]) #heli-widget,html:not([data-heli-classify-enabled="true"]) #ticket-ai-classify-btn,html:not([data-heli-classify-enabled="true"]) #ticket-ai-classify-result,html:not([data-heli-solution-enabled="true"]) #ticket-ai-solution {display:none!important;}

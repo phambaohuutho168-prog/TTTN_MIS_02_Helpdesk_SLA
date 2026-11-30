@@ -1,0 +1,1 @@
+(()=>{async function sync(){const link=document.getElementById('recovery-link');if(!link)return;try{const r=await fetch('/account/recovery/features',{cache:'no-store'});const data=await r.json();link.style.display=r.ok&&data.enabled===true?'':'none';}catch(e){link.style.display='none';}}sync();setInterval(sync,15000);})();

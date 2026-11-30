@@ -338,6 +338,7 @@
             renderPriorities();
             updatePriorityCodeAvailability();
         } catch (error) {
+            if (!catalogState.editingPriorityId) setPriorityVisibility(false, false);
             elements.priorityListError.textContent = error.message;
             elements.priorityListError.hidden = false;
         } finally {
@@ -431,6 +432,7 @@
 
     function beginPriorityEdit(priority) {
         catalogState.editingPriorityId = priority.priority_id;
+        setPriorityVisibility(true, false);
 
         for (const option of elements.priorityCode.options) {
             option.disabled = false;
@@ -483,6 +485,15 @@
         updatePriorityCodeAvailability();
     }
 
+    // AD-026 priority form visibility
+    function setPriorityVisibility(showForm, showNote) {
+        const note = document.getElementById("priority-complete-note");
+        elements.priorityForm.hidden = !showForm;
+        elements.priorityForm.style.display = showForm ? "" : "none";
+        note.hidden = !showNote;
+        note.style.display = showNote ? "" : "none";
+    }
+
     function updatePriorityCodeAvailability() {
         if (catalogState.editingPriorityId) return;
 
@@ -502,6 +513,11 @@
             (code) => usedCodes.has(code),
         );
 
+        setPriorityVisibility(!allCodesUsed, allCodesUsed);
+        if (usedCodes.has(elements.priorityCode.value)) {
+            elements.priorityCode.value = "";
+            syncPriorityLevel();
+        }
         elements.prioritySubmit.disabled = allCodesUsed;
         elements.prioritySubmit.title = allCodesUsed
             ? "Hệ thống đã có đủ bốn mức ưu tiên P1–P4."
@@ -579,7 +595,7 @@
     function setPriorityFormBusy(busy) {
         elements.priorityCode.disabled =
             busy || Boolean(catalogState.editingPriorityId);
-        elements.priorityLevel.disabled = busy;
+        elements.priorityLevel.disabled = busy || Boolean(catalogState.editingPriorityId);
         elements.priorityName.disabled = busy;
         elements.priorityDescription.disabled = busy;
         elements.priorityIsActive.disabled = busy;
@@ -601,7 +617,7 @@
 
         if (!catalogState.editingPriorityId) {
             elements.priorityCode.disabled = false;
-            updatePriorityCodeAvailability();
+            if (elements.priorityListError.hidden) updatePriorityCodeAvailability();
         }
     }
 

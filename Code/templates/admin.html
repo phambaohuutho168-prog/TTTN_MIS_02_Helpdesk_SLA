@@ -14,12 +14,12 @@
     >
     <link
         rel="stylesheet"
-        href="{{ url_for('static', path='admin.css') }}?v=operating-settings-1"
+        href="{{ url_for('static', path='admin.css') }}?v=operating-gd6"
     >
 
     <script
         defer
-        src="{{ url_for('static', path='admin.js') }}?v=sla-admin-v1"
+        src="{{ url_for('static', path='admin.js') }}?v=operating-gd6"
     ></script>
     <script
         defer
@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="/static/password-visibility.css">
 <script defer src="/static/password-visibility.js"></script>
     <link rel="stylesheet" href="/static/helpdesk-ui.css?v=667e9d7bcf">
-<link rel="stylesheet" href="/static/knowledge.css?v=2"><script defer src="/static/knowledge.js?v=1"></script><link rel="stylesheet" href="/static/global-search.css?v=1"><script defer src="/static/global-search.js?v=1"></script></head>
+<link rel="stylesheet" href="/static/knowledge.css?v=2"><script defer src="/static/knowledge.js?v=1"></script><link rel="stylesheet" href="/static/global-search.css?v=1"><script defer src="/static/global-search.js?v=1"></script><link rel="stylesheet" href="/static/admin-sidebar.css?v=1"><script defer src="/static/admin-sidebar.js?v=1"></script></head>
 
 <body>
     <a class="skip-link" href="#admin-main">
@@ -410,11 +410,7 @@
 <header class="section-heading"><div><p class="eyebrow">THIẾT LẬP VẬN HÀNH</p><h2>Cấu hình hệ thống</h2><p>Quản lý cơ chế tự động hóa Helpdesk &amp; SLA.</p></div></header>
 <form id="operating-form" class="admin-catalog-form">
 <fieldset id="operating-fields" disabled style="border:0;padding:0;margin:0;min-width:0">
-<div class="operating-row"><div><label for="setting-auto_assign">Phân công tự động</label><p>Least Load – cân bằng tải cho ticket mới.</p></div><input type="checkbox" role="switch" id="setting-auto_assign"></div>
-<div class="operating-row"><div><label for="setting-assignment_notice">Thông báo phân công</label><p>Thông báo cho nhân viên được giao ticket.</p></div><input type="checkbox" role="switch" id="setting-assignment_notice"></div>
-<div class="operating-row"><div><label for="setting-sla_notice">Thông báo SLA</label><p>Tắt thông báo không làm dừng tính SLA hoặc ghi sự kiện.</p></div><input type="checkbox" role="switch" id="setting-sla_notice"></div>
-<div class="operating-row"><div><label for="setting-rating_enabled">Đánh giá chất lượng</label><p>Cho phép gửi đánh giá mới; giữ đánh giá cũ.</p></div><input type="checkbox" role="switch" id="setting-rating_enabled"></div>
-<div class="form-actions"><button type="submit" class="button button--primary">Lưu cấu hình</button><button type="button" id="operating-default" class="button button--secondary">Khôi phục mặc định</button></div></fieldset><p id="operating-message" role="status"></p></form></section>
+<div class="operating-v2-layout"><div class="operating-v2-group"><h3>Phân công ticket</h3><p class="operating-v2-desc">Quản lý phân phối yêu cầu hỗ trợ.</p><div class="operating-row"><div><label for="setting-auto_assign">Phân công tự động</label><p>Least Load – cân bằng tải cho ticket mới.</p></div><input type="checkbox" role="switch" id="setting-auto_assign"></div><div class="operating-row"><div><label for="setting-max_active_tickets">Giới hạn ticket mỗi Processor</label><p>Chỉ áp dụng phân công tự động; tính ticket chưa kết thúc.</p></div><input id="setting-max_active_tickets" type="number" min="1" max="100" step="1" required></div></div><div class="operating-v2-group"><h3>Vòng đời ticket</h3><p class="operating-v2-desc">Quản lý thời hạn đóng và mở lại yêu cầu hỗ trợ.</p><div class="operating-row"><div><label for="setting-auto_close_enabled">Tự động đóng ticket</label><p>Áp dụng khi tác vụ auto-close chạy.</p></div><input id="setting-auto_close_enabled" type="checkbox" role="switch"></div><div class="operating-row"><div><label for="setting-auto_close_days">Thời gian tự động đóng (ngày)</label><p>Tính từ lần xử lý thành công gần nhất.</p></div><input id="setting-auto_close_days" type="number" min="1" max="30" step="1" required></div><div class="operating-row"><div><label for="setting-reopen_limit_enabled">Giới hạn thời hạn mở lại</label><p>Chỉ áp dụng ticket đã xử lý, chưa đóng.</p></div><input id="setting-reopen_limit_enabled" type="checkbox" role="switch"></div><div class="operating-row"><div><label for="setting-reopen_days">Thời hạn mở lại (ngày)</label><p>Tính từ lần xử lý thành công gần nhất.</p></div><input id="setting-reopen_days" type="number" min="1" max="30" step="1" required></div></div><div class="operating-v2-group"><h3>Thông báo và SLA</h3><p class="operating-v2-desc">Quản lý thông báo trong quá trình xử lý.</p><div class="operating-row"><div><label for="setting-assignment_notice">Thông báo phân công</label><p>Thông báo cho nhân viên được giao ticket.</p></div><input type="checkbox" role="switch" id="setting-assignment_notice"></div><div class="operating-row"><div><label for="setting-sla_notice">Thông báo SLA</label><p>Tắt thông báo không làm dừng tính SLA hoặc ghi sự kiện.</p></div><input type="checkbox" role="switch" id="setting-sla_notice"></div><div class="operating-row"><div><label for="setting-sla_warning_minutes">Cảnh báo trước hạn SLA (phút)</label><p>Worker cảnh báo khi đạt ngưỡng chính sách hoặc còn không quá số phút này.</p></div><input id="setting-sla_warning_minutes" type="number" min="1" max="1440" step="1" required></div></div><div class="operating-v2-group"><h3>Trợ lý thông minh HELI</h3><p class="operating-v2-desc">Quản lý các tính năng hỗ trợ AI.</p><div class="operating-row"><div><label for="setting-heli_chat_enabled">Trợ lý trò chuyện HELI</label><p>Hiển thị trợ lý cho các vai trò.</p></div><input type="checkbox" role="switch" id="setting-heli_chat_enabled"></div><div class="operating-row"><div><label for="setting-heli_classify_enabled">HELI gợi ý phân loại</label><p>Hỗ trợ người gửi yêu cầu.</p></div><input type="checkbox" role="switch" id="setting-heli_classify_enabled"></div><div class="operating-row"><div><label for="setting-heli_solution_enabled">HELI gợi ý hướng xử lý</label><p>Hỗ trợ người xử lý ticket.</p></div><input type="checkbox" role="switch" id="setting-heli_solution_enabled"></div></div><div class="operating-v2-group"><h3>Bảo mật tài khoản</h3><p class="operating-v2-desc">Quản lý khôi phục mật khẩu qua email.</p><div class="operating-row"><div><label for="setting-recovery_enabled">Cho phép quên mật khẩu</label><p>Cho phép yêu cầu và sử dụng liên kết đặt lại mật khẩu.</p></div><input type="checkbox" role="switch" id="setting-recovery_enabled"></div><div class="operating-row"><div><label for="setting-recovery_expiry_minutes">Thời hạn liên kết đặt lại mật khẩu (phút)</label><p>Áp dụng cho liên kết được cấp mới, từ 5 đến 60 phút.</p></div><input type="number" id="setting-recovery_expiry_minutes" min="5" max="60" step="1" required></div></div><div class="operating-v2-group"><h3>Chất lượng dịch vụ</h3><p class="operating-v2-desc">Quản lý phản hồi của người gửi yêu cầu.</p><div class="operating-row"><div><label for="setting-rating_enabled">Đánh giá chất lượng</label><p>Cho phép gửi đánh giá mới; giữ đánh giá cũ.</p></div><input type="checkbox" role="switch" id="setting-rating_enabled"></div></div></div><div class="form-actions"><button type="submit" class="button button--primary">Lưu cấu hình</button><button type="button" id="operating-default" class="button button--secondary">Khôi phục mặc định</button><button type="button" id="operating-history-open" class="button button--secondary">Lịch sử thay đổi</button></div></fieldset><p id="operating-message" role="status"></p></form><section id="operating-history" hidden><h3>Lịch sử thay đổi cấu hình</h3><p>Chỉ hiển thị giá trị thực sự thay đổi. Thời gian Việt Nam (UTC+7).</p><form id="operating-history-filter" class="operating-history-filter"><label>Người thực hiện<input id="oh-q" maxlength="150" placeholder="Tên hoặc email"></label><label>Nhóm cấu hình<select id="oh-group"><option value="all">Tất cả nhóm</option><option value="assignment">Phân công ticket</option><option value="lifecycle">Vòng đời ticket</option><option value="sla">Thông báo và SLA</option><option value="heli">HELI</option><option value="security">Bảo mật</option><option value="quality">Chất lượng dịch vụ</option></select></label><label>Từ ngày<input id="oh-from" type="date"></label><label>Đến ngày<input id="oh-to" type="date"></label><button class="button button--primary" type="submit">Lọc</button></form><div class="oh-scroll"><table><thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Cấu hình</th><th>Giá trị cũ</th><th>Giá trị mới</th></tr></thead><tbody id="oh-rows"></tbody></table></div><p id="oh-status" role="status"></p><div class="form-actions"><button type="button" id="oh-prev" class="button button--secondary">Trước</button><button type="button" id="oh-next" class="button button--secondary">Sau</button></div></section></section>
 <section id="department-management-section" class="workspace-card admin-catalog-section">
 <header class="section-heading"><div><p class="eyebrow">CƠ CẤU TỔ CHỨC</p><h2>Quản lý phòng ban</h2></div><button type="button" id="dept-add" class="button button--primary">Thêm phòng ban</button></header>
 <div id="dept-summary" class="admin-summary-grid"></div><p id="dept-message" role="status"></p>
@@ -572,7 +568,11 @@
                 hidden
             ></div>
 
-    <form id="priority-form" class="admin-catalog-form">
+    <div id="priority-complete-note" class="admin-catalog-form" role="status" hidden style="display:none">
+        <strong>Đã thiết lập đầy đủ 4 mức ưu tiên (P1–P4).</strong>
+        <p class="field-help">Chọn Chỉnh sửa để cập nhật tên, mô tả hoặc trạng thái sử dụng. Mã và cấp ưu tiên được cố định.</p>
+    </div>
+    <form id="priority-form" class="admin-catalog-form" hidden style="display:none">
         <input id="priority-edit-id" type="hidden">
 
         <div
@@ -1140,6 +1140,8 @@
     </dialog>
 
 <link rel="stylesheet" href="/static/heli.css">
+<link rel="stylesheet" href="/static/heli-features.css">
+<script defer src="/static/heli-features.js"></script>
 <script defer src="/static/heli.js"></script>
 </body>
 </html>

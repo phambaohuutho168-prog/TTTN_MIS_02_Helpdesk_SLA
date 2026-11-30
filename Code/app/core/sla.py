@@ -151,6 +151,7 @@ def reached_sla_thresholds(
     warning_percent: int,
     escalation_percent: int,
     priority_level: int,
+    warning_minutes: int | None = None,
 ) -> list[SLAThresholdEvent]:
     """Return every SLA threshold reached in deterministic event order."""
 
@@ -166,6 +167,10 @@ def reached_sla_thresholds(
     events = []
     if progress_percent >= warning_percent:
         events.append(SLAThresholdEvent("WARNING", warning_percent))
+
+    elif warning_minutes is not None and 0 <= remaining_seconds <= warning_minutes * 60:
+        # Store observed progress for a time-based warning, not the unreached policy threshold.
+        events.append(SLAThresholdEvent("WARNING", max(1, int(progress_percent))))
 
     overdue = remaining_seconds < 0
     if overdue:

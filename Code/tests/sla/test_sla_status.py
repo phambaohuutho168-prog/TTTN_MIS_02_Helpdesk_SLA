@@ -209,23 +209,16 @@ async def test_sla_api_changes_from_near_due_to_overdue_and_met(
 
 
 async def test_home_ui_renders_four_required_sla_badges(client):
-    response = await client.get("/")
+    response = await client.get("/", follow_redirects=True)
     assert response.status_code == 200
-    html = response.text
-    for code, label in (
-        ("ON_TRACK", "Còn hạn"),
-        ("NEAR_DUE", "Sắp quá hạn"),
-        ("OVERDUE", "Quá hạn"),
-        ("MET", "Đúng SLA"),
-    ):
-        assert f'data-sla-status="{code}"' in html
-        assert label in html
-
-    css = (await client.get("/static/style.css")).text
-    for css_class in (
-        "sla-status--on-track",
-        "sla-status--near-due",
-        "sla-status--overdue",
-        "sla-status--met",
-    ):
-        assert f".{css_class}" in css
+    assert response.url.path == "/portal"
+    assert "sla-status-badge" in response.text
+    assert "portal-tickets.js" in response.text
+    script = (await client.get("/static/portal-tickets.js")).text
+    for code, label in (("ON_TRACK", "Đúng tiến độ"), ("NEAR_DUE", "Sắp đến hạn"), ("OVERDUE", "Quá hạn"), ("MET", "Đạt SLA")):
+        assert f'{code}: "{label}"' in script
+    assert "status?.label" in script
+    assert "formatTicketSlaStatus(status?.code)" in script
+    css = (await client.get("/static/portal.css")).text
+    for tone in ("info", "warning", "danger", "success"):
+        assert f".sla-status-badge--{tone}" in css
