@@ -1,13 +1,17 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Khôi phục mật khẩu | Helpdesk</title><link rel="stylesheet" href="/static/portal.css">
-<script defer src="/static/recovery.js"></script><link rel="stylesheet" href="/static/password-visibility.css">
+<script defer src="/static/recovery.js?v=2"></script><link rel="stylesheet" href="/static/password-visibility.css">
 <script defer src="/static/password-visibility.js"></script>
     <link rel="stylesheet" href="/static/helpdesk-ui.css?v=667e9d7bcf">
+<link rel="stylesheet" href="/static/recovery-ui.css?v=1">
 </head>
-<body><header class="site-header"><a href="/portal" class="brand"><strong>HELPDESK</strong><span>SLA Management</span></a></header>
-<main class="page-container" style="max-width:480px"><section class="login-card">
-<h1 id="heading" style="font-size:1.8rem">Quên mật khẩu?</h1>
+<body class="recovery-page"><header class="site-header"><a href="/portal" class="brand"><strong>HELPDESK</strong><span>SLA Management</span></a></header>
+<main class="page-container" ><section class="login-card" aria-labelledby="heading">
+<div class="recovery-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg></div>
+<div class="recovery-eyebrow">BẢO MẬT TÀI KHOẢN</div>
+<h1 id="heading" >Quên mật khẩu?</h1>
+<p id="recovery-intro">Nhập email tài khoản để nhận liên kết khôi phục mật khẩu.</p>
 <form id="request-form" class="field-group"><label for="email">Email tài khoản</label>
 <input id="email" type="email" maxlength="254" autocomplete="email" required>
 <button class="button button--primary">Gửi liên kết đặt lại mật khẩu</button></form>
@@ -15,5 +19,7 @@
 <input id="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
 <label for="confirm">Nhập lại mật khẩu mới</label><input id="confirm" type="password" autocomplete="new-password" required>
 <button class="button button--primary">Lưu mật khẩu mới</button></form>
-<p id="message" role="status" aria-live="polite"></p><a id="retry" href="/account/recovery" hidden>Yêu cầu liên kết mới</a>
-<a href="/portal">Quay lại đăng nhập</a></section></main></body></html>
+<p id="message" role="status" aria-live="polite"></p>
+<div id="recovery-help" hidden><strong>Chưa thấy email?</strong><p>Kiểm tra thư rác (Spam) hoặc chờ vài phút. Liên kết có hiệu lực trong 15 phút.</p></div>
+<div class="recovery-actions"><a id="retry" class="button button--secondary" href="/account/recovery" hidden>Gửi lại yêu cầu</a>
+<a class="recovery-back" href="/portal">← Quay lại đăng nhập</a></div></section></main></body></html>
