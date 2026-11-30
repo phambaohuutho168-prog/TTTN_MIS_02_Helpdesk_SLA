@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light">
     <title>KPI Dashboard · {{ app_name }}</title>
     <link rel="stylesheet" href="/static/dashboard.css">
-    <script src="/static/dashboard.js?v=report-1" defer></script>
+    <script src="/static/dashboard.js?v=dashboard-nav-2" defer></script>
 <link rel="stylesheet" href="/static/password-visibility.css">
 <script defer src="/static/password-visibility.js"></script>
     <link rel="stylesheet" href="/static/helpdesk-ui.css?v=667e9d7bcf">
@@ -60,9 +60,9 @@
                 <a class="nav-link nav-link--active" href="/dashboard" aria-current="page">
                     <span aria-hidden="true">▦</span> Dashboard
                 </a>
-                <a class="nav-link" href="/docs#/Tickets"><span aria-hidden="true">▤</span> Ticket</a>
-                <a class="nav-link" href="/docs#/Dashboard"><span aria-hidden="true">◴</span> Báo cáo API</a>
-                <a class="nav-link" href="/docs"><span aria-hidden="true">⌘</span> Tài liệu API</a>
+                <a class="nav-link" href="/portal"><span aria-hidden="true">▤</span> Ticket</a>
+                <a class="nav-link" href="/portal#kb-section"><span aria-hidden="true">▣</span> Kho tri thức</a>
+                <a class="nav-link" href="/admin" data-dashboard-admin hidden><span aria-hidden="true">⚙</span> Quản trị hệ thống</a>
             </nav>
 
             <div class="sidebar-note">
@@ -87,8 +87,9 @@
 
             <nav id="mobile-nav" class="mobile-nav" aria-label="Điều hướng thu gọn" hidden>
                 <a href="/dashboard" aria-current="page">Dashboard</a>
-                <a href="/docs#/Tickets">Ticket</a>
-                <a href="/docs#/Dashboard">Báo cáo API</a>
+                <a href="/portal">Ticket</a>
+                <a href="/portal#kb-section">Kho tri thức</a>
+                <a href="/admin" data-dashboard-admin hidden>Quản trị hệ thống</a>
             </nav>
 
             <main id="dashboard-main" class="dashboard-main" tabindex="-1">

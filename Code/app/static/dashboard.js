@@ -203,6 +203,9 @@ function showAccessDenied(message) {
 function renderUser() {
     const user = state.user;
     const role = dashboardRole();
+    document.querySelectorAll("[data-dashboard-admin]").forEach((link) => {
+        link.hidden = role !== "ADMIN";
+    });
     elements.userName.textContent = user.full_name;
     elements.userRole.textContent = role === "ADMIN" ? "Quản trị viên" : "Nhân viên xử lý";
     elements.userInitials.textContent = initials(user.full_name);
