@@ -22,6 +22,18 @@
     };
 
     const WORKFLOW_ACTIONS = Object.freeze({
+        REJECT: {
+            label: "Từ chối ticket",
+            endpoint: "reject",
+            payloadKey: "reason",
+            inputLabel: "Lý do từ chối",
+            help: "Bắt buộc nhập lý do từ 5 đến 2.000 ký tự.",
+            required: true,
+            minLength: 5,
+            maxLength: 2000,
+            buttonClass: "button--danger",
+            successMessage: "Đã từ chối ticket thành công.",
+        },
         START: {
             label: "Bắt đầu xử lý",
             endpoint: "start",
@@ -935,7 +947,8 @@
     }
         async function configureAssignmentSection(ticket) {
         const canAdminister =
-            (ticket.permissions || []).includes("ADMINISTER_TICKET");
+            (ticket.permissions || []).includes("ADMINISTER_TICKET") &&
+            !["REJECTED", "CLOSED"].includes(ticket.status.status_code);
 
         elements.assignmentSection.hidden = !canAdminister;
 
@@ -1046,6 +1059,10 @@
         const role = currentPrimaryRole();
         const status = ticket.status.status_code;
         const actionCodes = [];
+        if (role === "ADMIN" && status === "NEW" &&
+            (ticket.permissions || []).includes("ADMINISTER_TICKET")) {
+            actionCodes.push("REJECT");
+        }
 
         if (role === "ADMIN" || role === "PROCESSOR") {
             if (status === "ASSIGNED") {
@@ -1102,6 +1119,7 @@
         elements.workflowInput.maxLength = action.maxLength;
         elements.workflowInput.value = "";
         elements.workflowSubmit.textContent = action.label;
+        elements.workflowSubmit.className = `button ${action.buttonClass}`;
         elements.workflowForm.hidden = false;
 
         window.setTimeout(() => elements.workflowInput.focus(), 0);

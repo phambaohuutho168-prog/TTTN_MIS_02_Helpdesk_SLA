@@ -20,7 +20,7 @@ from app.schemas.ticket import (
     TicketSummaryResponse,
     TicketUserBrief,
 )
-from app.services import sla_service, auto_assignment_service
+from app.services import sla_service, auto_assignment_service, notification_service
 
 
 def generate_ticket_code() -> str:
@@ -189,6 +189,10 @@ async def create_ticket(
                 },
             )
         await auto_assignment_service.auto_assign_new_ticket(session, ticket, requester)
+        if ticket.current_status_code == "NEW":
+            await notification_service.notify_unassigned_ticket(
+                session, ticket=ticket, created_at=started_at,
+            )
         await session.commit()
     except IntegrityError as exc:
         await session.rollback()

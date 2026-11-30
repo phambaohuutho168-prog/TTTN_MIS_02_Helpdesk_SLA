@@ -84,6 +84,25 @@ async def _notify_many(
     return notifications
 
 
+async def notify_unassigned_ticket(session: AsyncSession, *, ticket: Ticket, created_at: datetime):
+    from sqlalchemy import select
+    from app.models.user import User
+    from app.models.user_role import UserRole
+    from app.models.role import Role
+    ids = await session.scalars(
+        select(User.user_id).join(UserRole, UserRole.user_id == User.user_id)
+        .join(Role, Role.role_id == UserRole.role_id)
+        .where(User.is_active.is_(True), Role.is_active.is_(True), Role.role_code == "ADMIN")
+    )
+    return await _notify_many(
+        session, recipient_ids=set(ids.all()), ticket=ticket,
+        notification_type="TICKET_CREATED",
+        title=f"Ticket mới chưa phân công: {ticket.ticket_code}",
+        message=f"Ticket {ticket.ticket_code} đang chờ tiếp nhận và phân công.",
+        created_at=created_at,
+    )
+
+
 async def notify_assignment(
     session: AsyncSession,
     *,
