@@ -68,6 +68,8 @@ async def process_sla_escalations(
     now: datetime | None = None,
 ) -> EscalationRunResult:
     now = as_utc(now or datetime.now(timezone.utc))
+    from app.services.operating_settings_service import read_settings
+    send_notice = (await read_settings(session))["sla_notice"]
     records = await escalation_repository.list_worker_candidates(session)
     admins = await escalation_repository.list_active_admins(session)
     created_events = 0
@@ -116,7 +118,7 @@ async def process_sla_escalations(
                     progress_percent=metrics.progress_percent or 0,
                 )
                 recipient_ids = []
-                for recipient in recipients:
+                for recipient in (recipients if send_notice else []):
                     notification_id = (
                         await escalation_repository.create_notification_if_absent(
                             session,

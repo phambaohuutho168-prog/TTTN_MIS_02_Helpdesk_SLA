@@ -22,6 +22,7 @@
 
     function initialize() {
         cacheElements();
+        initializeOwnPassword();
 
         elements.open.addEventListener("click", openProfile);
         elements.close.addEventListener("click", closeProfile);
@@ -36,6 +37,44 @@
             "portal:authenticated",
             synchronizeStoredUser,
         );
+    }
+
+
+    // SELF_PASSWORD_CHANGE_V1
+    function initializeOwnPassword() {
+        const dialog = document.getElementById("own-password-dialog");
+        const form = document.getElementById("own-password-form");
+        const error = document.getElementById("own-password-error");
+        let busy = false;
+        const reset = () => { form.reset(); error.hidden = true; error.textContent = ""; };
+        document.getElementById("own-password-open").addEventListener("click", () => {
+            if (elements.submit.disabled) return;
+            reset(); elements.dialog.close(); dialog.showModal();
+        });
+        const back = () => { if (!busy) { reset(); dialog.close(); elements.dialog.showModal(); } };
+        document.getElementById("own-password-back").addEventListener("click", back);
+        dialog.addEventListener("cancel", e => { e.preventDefault(); back(); });
+        form.addEventListener("submit", async e => {
+            e.preventDefault(); if (busy) return;
+            const current = document.getElementById("own-current").value;
+            const next = document.getElementById("own-new").value;
+            const confirm = document.getElementById("own-confirm").value;
+            error.hidden = true;
+            if (next !== confirm || next === current || !next.trim()) {
+                error.textContent = "Mật khẩu mới phải khác mật khẩu hiện tại và khớp xác nhận.";
+                error.hidden = false; return;
+            }
+            busy = true;
+            const controls = [...form.querySelectorAll("input, button")];
+            controls.forEach(el => el.disabled = true);
+            try {
+                await apiRequest("/users/me/password", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({current_password: current, new_password: next, confirm_password: confirm})});
+                reset(); clearStoredSession();
+                alert("Đổi mật khẩu thành công. Vui lòng đăng nhập lại.");
+                window.location.reload();
+            } catch (err) { error.textContent = err.message; error.hidden = false; }
+            finally { busy = false; controls.forEach(el => el.disabled = false); }
+        });
     }
 
     function cacheElements() {

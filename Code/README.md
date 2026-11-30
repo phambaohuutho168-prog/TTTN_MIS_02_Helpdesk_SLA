@@ -178,7 +178,7 @@ python -m alembic current
 Kết quả mong đợi:
 
 - `postgres` và `redis` ở trạng thái `healthy`;
-- Alembic trả `20260904_0012 (head)`.
+- Alembic trả `20260904_0013 (head)`.
 
 Tạo dữ liệu nền:
 

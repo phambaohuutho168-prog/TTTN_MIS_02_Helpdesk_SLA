@@ -14,12 +14,12 @@
     >
     <link
         rel="stylesheet"
-        href="{{ url_for('static', path='admin.css') }}"
+        href="{{ url_for('static', path='admin.css') }}?v=operating-settings-1"
     >
 
     <script
         defer
-        src="{{ url_for('static', path='admin.js') }}"
+        src="{{ url_for('static', path='admin.js') }}?v=sla-admin-v1"
     ></script>
     <script
         defer
@@ -29,7 +29,10 @@
         defer
         src="{{ url_for('static', path='admin-audit.js') }}"
     ></script>
-</head>
+<link rel="stylesheet" href="/static/password-visibility.css">
+<script defer src="/static/password-visibility.js"></script>
+    <link rel="stylesheet" href="/static/helpdesk-ui.css?v=667e9d7bcf">
+<link rel="stylesheet" href="/static/knowledge.css?v=2"><script defer src="/static/knowledge.js?v=1"></script><link rel="stylesheet" href="/static/global-search.css?v=1"><script defer src="/static/global-search.js?v=1"></script></head>
 
 <body>
     <a class="skip-link" href="#admin-main">
@@ -43,11 +46,11 @@
         </a>
 
         <nav aria-label="Điều hướng chính">
-            <a href="/portal">Ticket</a>
+            <a href="/portal">Ticket</a><a href="/portal#kb-section">Kho tri thức</a>
             <a href="/dashboard">Dashboard</a>
             <a href="/admin" aria-current="page">Quản trị</a>
             <a href="/docs">Tài liệu API</a>
-        </nav>
+        </nav><div id="global-search" hidden><div class="gs-field"><span aria-hidden="true">⌕</span><input id="gs-input" type="search" role="combobox" aria-label="Tìm kiếm toàn hệ thống" aria-autocomplete="list" aria-expanded="false" aria-controls="gs-results" placeholder="Tìm kiếm nhanh..." autocomplete="off" maxlength="200"><kbd>Ctrl K</kbd></div><div id="gs-results" role="listbox" hidden></div></div>
 
         <div id="admin-session-navigation" class="session-navigation" hidden>
             <div class="user-summary">
@@ -91,7 +94,7 @@
             </a>
         </section>
 
-        <section id="admin-shell" hidden>
+        <section id="admin-shell" hidden><section id="kb-section" class="workspace-card"><header class="section-heading"><div><p class="eyebrow">KNOWLEDGE BASE</p><h2>Kho tri thức hỗ trợ</h2><p>Tìm hướng dẫn trước khi tạo yêu cầu hỗ trợ.</p></div></header><div class="kb-controls"><input id="kb-search" aria-label="Tìm bài viết" placeholder="Tìm kiếm bài viết" maxlength="200"><select id="kb-category" aria-label="Danh mục"></select><button type="button" id="kb-manage" class="button button--secondary" hidden>Quản lý bài viết</button><button type="button" id="kb-new" class="button button--primary" hidden>Thêm bài viết</button></div><p id="kb-message" role="status"></p><div id="kb-list"></div><div id="kb-detail" hidden></div><form id="kb-form" hidden><h3>Soạn bài viết</h3><label for="kb-title">Tiêu đề</label><input id="kb-title" required minlength="3" maxlength="200"><label for="kb-content">Nội dung</label><textarea id="kb-content" required minlength="10" maxlength="20000" rows="8"></textarea><label for="kb-edit-category">Danh mục</label><select id="kb-edit-category"></select><label for="kb-status">Trạng thái</label><select id="kb-status"><option value="DRAFT">Bản nháp</option><option value="PUBLISHED">Xuất bản</option><option value="ARCHIVED">Lưu trữ</option></select><div class="kb-controls"><button id="kb-save" class="button button--primary" type="submit">Lưu bài viết</button><button id="kb-cancel" class="button button--secondary" type="button">Hủy</button></div></form></section>
             <header class="admin-heading">
                 <div>
                     <p class="eyebrow">QUẢN TRỊ HỆ THỐNG</p>
@@ -102,7 +105,11 @@
                     </p>
                 </div>
 
-                <button
+                <div class="admin-user-toolbar">
+                    <button id="user-import-template" class="button button--secondary" type="button">Tải file mẫu</button>
+                    <button id="user-export" class="button button--secondary" type="button">Xuất Excel</button>
+                    <button id="user-import-toggle" class="button button--secondary" type="button">Nhập từ Excel</button>
+                    <button
                     id="user-create-toggle"
                     class="button button--primary"
                     type="button"
@@ -111,6 +118,7 @@
                 >
                     Thêm tài khoản
                 </button>
+                </div>
             </header>
 
             <div
@@ -355,9 +363,16 @@
                 </div>
 
                 <div id="user-table-wrapper" class="admin-table-wrapper" hidden>
+                    <div class="account-bulk-toolbar">
+                        <span id="account-bulk-count" aria-live="polite">Đã chọn 0 tài khoản</span>
+                        <button id="account-bulk-lock" class="button button--secondary" type="button" disabled>Khóa tài khoản</button>
+                        <button id="account-bulk-unlock" class="button button--secondary" type="button" disabled>Mở khóa</button>
+                    </div>
+                    <p id="account-bulk-result" role="status" style="white-space:pre-wrap"></p>
                     <table class="admin-table">
                         <thead>
                             <tr>
+                                <th scope="col"><input type="checkbox" id="account-bulk-all" aria-label="Chọn tất cả tài khoản trên trang"></th>
                                 <th scope="col">Tài khoản</th>
                                 <th scope="col">Phòng ban</th>
                                 <th scope="col">Vai trò</th>
@@ -391,6 +406,25 @@
                     </button>
                 </footer>
             </section>
+<section id="operating-settings" class="workspace-card admin-catalog-section">
+<header class="section-heading"><div><p class="eyebrow">THIẾT LẬP VẬN HÀNH</p><h2>Cấu hình hệ thống</h2><p>Quản lý cơ chế tự động hóa Helpdesk &amp; SLA.</p></div></header>
+<form id="operating-form" class="admin-catalog-form">
+<fieldset id="operating-fields" disabled style="border:0;padding:0;margin:0;min-width:0">
+<div class="operating-row"><div><label for="setting-auto_assign">Phân công tự động</label><p>Least Load – cân bằng tải cho ticket mới.</p></div><input type="checkbox" role="switch" id="setting-auto_assign"></div>
+<div class="operating-row"><div><label for="setting-assignment_notice">Thông báo phân công</label><p>Thông báo cho nhân viên được giao ticket.</p></div><input type="checkbox" role="switch" id="setting-assignment_notice"></div>
+<div class="operating-row"><div><label for="setting-sla_notice">Thông báo SLA</label><p>Tắt thông báo không làm dừng tính SLA hoặc ghi sự kiện.</p></div><input type="checkbox" role="switch" id="setting-sla_notice"></div>
+<div class="operating-row"><div><label for="setting-rating_enabled">Đánh giá chất lượng</label><p>Cho phép gửi đánh giá mới; giữ đánh giá cũ.</p></div><input type="checkbox" role="switch" id="setting-rating_enabled"></div>
+<div class="form-actions"><button type="submit" class="button button--primary">Lưu cấu hình</button><button type="button" id="operating-default" class="button button--secondary">Khôi phục mặc định</button></div></fieldset><p id="operating-message" role="status"></p></form></section>
+<section id="department-management-section" class="workspace-card admin-catalog-section">
+<header class="section-heading"><div><p class="eyebrow">CƠ CẤU TỔ CHỨC</p><h2>Quản lý phòng ban</h2></div><button type="button" id="dept-add" class="button button--primary">Thêm phòng ban</button></header>
+<div id="dept-summary" class="admin-summary-grid"></div><p id="dept-message" role="status"></p>
+<div class="field-group dept-search-field"><label for="dept-search">Tìm kiếm phòng ban</label><input id="dept-search" type="search" placeholder="Nhập tên phòng ban..."></div>
+<form id="dept-form" class="admin-catalog-form" hidden>
+<label for="dept-name">Tên phòng ban *</label><input id="dept-name" required maxlength="150">
+<label for="dept-description">Mô tả</label><textarea id="dept-description" maxlength="2000"></textarea>
+<label for="dept-active">Trạng thái</label><select id="dept-active"><option value="true">Hoạt động</option><option value="false">Ngừng hoạt động</option></select>
+<div class="form-actions"><button class="button button--primary" type="submit">Lưu phòng ban</button><button class="button button--secondary" id="dept-cancel" type="button">Hủy</button></div></form>
+<div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>ID</th><th>Tên phòng ban</th><th>Nhân sự</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="dept-rows"></tbody></table></div></section>
             <section
                 id="category-management-section"
                 class="workspace-card admin-catalog-section"
@@ -667,7 +701,19 @@
                     </div>
                 </section>
 
-                <section
+                <section id="sla-admin-section" class="workspace-card admin-catalog-section">
+<header class="section-heading"><div><p class="eyebrow">CẤU HÌNH SLA</p><h2>Quản lý chính sách SLA</h2><p>Thay đổi chính sách bằng phiên bản mới; giữ nguyên SLA đã tạo.</p></div><button type="button" id="sla-admin-refresh" class="button button--secondary">Tải lại</button></header>
+<p id="sla-admin-message" role="status"></p>
+<form id="sla-admin-form" class="admin-catalog-form" hidden>
+<h3 id="sla-admin-title"></h3>
+<div class="field-group"><label for="sla-admin-response">Phản hồi (phút)</label><input id="sla-admin-response" type="number" min="1" max="525600" required></div>
+<div class="field-group"><label for="sla-admin-resolution">Giải quyết (phút)</label><input id="sla-admin-resolution" type="number" min="1" max="525600" required></div>
+<div class="field-group"><label for="sla-admin-warning">Cảnh báo (%)</label><input id="sla-admin-warning" type="number" min="1" max="99" required></div>
+<div class="field-group"><label for="sla-admin-escalation">Leo thang (%)</label><input id="sla-admin-escalation" type="number" min="100" max="1000" required></div>
+<div class="form-actions"><button class="button button--primary" type="submit">Lưu phiên bản mới</button><button class="button button--secondary" type="button" id="sla-admin-cancel">Hủy</button></div></form>
+<div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>Mức ưu tiên</th><th>Phiên bản</th><th>Phản hồi (phút)</th><th>Giải quyết (phút)</th><th>Cảnh báo</th><th>Leo thang</th><th>Thao tác</th></tr></thead><tbody id="sla-admin-rows"></tbody></table></div>
+<details><summary>Lịch sử phiên bản</summary><div id="sla-admin-history"></div></details></section>
+<section
             id="audit-log-section"
             class="workspace-card admin-audit-section"
             aria-labelledby="audit-log-title"
@@ -1073,5 +1119,27 @@
             </form>
         </div>
     </dialog>
+
+    <dialog id="user-import-dialog" class="ticket-detail-dialog" style="width:min(850px,92vw)">
+        <div class="ticket-detail-card admin-edit-card" style="padding:24px">
+            <h2>Nhập danh sách tài khoản</h2>
+            <p>Chọn file .xlsx theo mẫu (tối đa 500 dòng, 2 MB). Chỉ các dòng hợp lệ được tạo.</p>
+            <label for="user-import-file">File Excel</label>
+            <input id="user-import-file" type="file" accept=".xlsx">
+            <p id="user-import-message" role="status"></p>
+            <div class="admin-table-wrapper" style="max-height:350px;overflow:auto">
+                <table class="admin-table"><thead><tr><th>Dòng</th><th>Họ tên</th><th>Email</th><th>Kết quả</th></tr></thead>
+                <tbody id="user-import-results"></tbody></table>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+                <button id="user-import-preview" class="button button--secondary" type="button">Kiểm tra danh sách</button>
+                <button id="user-import-confirm" class="button button--primary" type="button" disabled>Xác nhận nhập</button>
+                <button id="user-import-close" class="button button--secondary" type="button">Đóng</button>
+            </div>
+        </div>
+    </dialog>
+
+<link rel="stylesheet" href="/static/heli.css">
+<script defer src="/static/heli.js"></script>
 </body>
 </html>

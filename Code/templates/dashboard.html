@@ -6,8 +6,11 @@
     <meta name="color-scheme" content="light">
     <title>KPI Dashboard · {{ app_name }}</title>
     <link rel="stylesheet" href="/static/dashboard.css">
-    <script src="/static/dashboard.js" defer></script>
-</head>
+    <script src="/static/dashboard.js?v=report-1" defer></script>
+<link rel="stylesheet" href="/static/password-visibility.css">
+<script defer src="/static/password-visibility.js"></script>
+    <link rel="stylesheet" href="/static/helpdesk-ui.css?v=667e9d7bcf">
+<link rel="stylesheet" href="/static/global-search.css?v=1"><script defer src="/static/global-search.js?v=1"></script></head>
 <body>
     <a class="skip-link" href="#dashboard-main">Bỏ qua điều hướng</a>
 
@@ -75,7 +78,7 @@
                     <p class="topbar-kicker">Helpdesk SLA</p>
                     <strong>KPI Dashboard</strong>
                 </div>
-                <div class="user-menu">
+                <div id="global-search" hidden><div class="gs-field"><span aria-hidden="true">⌕</span><input id="gs-input" type="search" role="combobox" aria-label="Tìm kiếm toàn hệ thống" aria-autocomplete="list" aria-expanded="false" aria-controls="gs-results" placeholder="Tìm kiếm nhanh..." autocomplete="off" maxlength="200"><kbd>Ctrl K</kbd></div><div id="gs-results" role="listbox" hidden></div></div><div class="user-menu">
                     <span class="avatar" id="user-initials" aria-hidden="true">--</span>
                     <span class="user-copy"><strong id="user-name">—</strong><small id="user-role">—</small></span>
                     <button id="logout-button" class="button button--ghost" type="button">Đăng xuất</button>
@@ -95,7 +98,7 @@
                         <h1>Dashboard</h1>
                         <p id="scope-description" class="muted">Theo dõi hiệu suất xử lý ticket và cam kết SLA.</p>
                     </div>
-                    <p class="updated-at">Cập nhật: <time id="last-updated">—</time></p>
+                    <div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button id="report-xlsx" class="button button--secondary" type="button" disabled>Xuất Excel</button><button id="report-pdf" class="button button--secondary" type="button" disabled>Xuất PDF</button></div><p class="updated-at">Cập nhật: <time id="last-updated">—</time></p></div>
                 </section>
 
                 <form id="dashboard-filters" class="filter-panel" aria-label="Bộ lọc dashboard">
@@ -234,5 +237,7 @@
             </main>
         </div>
     </div>
+<link rel="stylesheet" href="/static/heli.css">
+<script defer src="/static/heli.js"></script>
 </body>
 </html>

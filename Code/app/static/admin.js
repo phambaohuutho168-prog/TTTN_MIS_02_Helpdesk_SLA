@@ -324,6 +324,7 @@ function renderUserList(data) {
     adminState.totalPages = data.total_pages;
 
     elements.tableBody.replaceChildren();
+    accountBulkReset();
 
     elements.listSummary.textContent =
         `${formatNumber(data.total)} tài khoản phù hợp`;
@@ -347,6 +348,7 @@ function renderUserList(data) {
     elements.pageInformation.textContent =
         `Trang ${data.page}/${displayedTotalPages}`;
 
+    accountBulkSync();
     elements.pagePrevious.disabled = data.page <= 1;
     elements.pageNext.disabled =
         data.total_pages === 0 ||
@@ -357,6 +359,7 @@ function createUserRow(user) {
     const row = document.createElement("tr");
 
     row.append(
+        accountBulkCell(user),
         createIdentityCell(user),
         createTextCell(
             user.department?.department_name || "Chưa phân phòng ban",
@@ -701,8 +704,7 @@ function resetUserEditDialog() {
     adminState.editingUser = null;
 
     elements.editLoading.hidden = false;
-    elements.editError.textContent = "";
-    elements.editError.hidden = true;
+    clearEditError();
     elements.editForm.hidden = true;
     elements.editForm.reset();
 }
@@ -888,6 +890,7 @@ function setResetPasswordBusy(busy) {
 }
 
 async function handleResetUserPassword() {
+    clearEditError();
     const user = adminState.editingUser;
 
     if (!user) {
@@ -946,9 +949,11 @@ async function handleResetUserPassword() {
             return;
         }
 
-        elements.editMeta.textContent =
+        elements.editError.classList.remove("alert--error");
+        elements.editError.classList.add("alert--success");
+        elements.editError.textContent =
             "Đặt lại mật khẩu thành công. Tài khoản cần đăng nhập lại.";
-        showEditError("");
+        elements.editError.hidden = false;
     } catch (error) {
         showEditError(error.message);
     } finally {
@@ -957,36 +962,36 @@ async function handleResetUserPassword() {
 }
 
 
-async function synchronizeUserRoles(
-    userId,
-    existingRoles,
-    selectedIds,
-) {
-    const existingIds = new Set(
-        existingRoles.map((role) => role.role_id),
-    );
-    const selectedIdSet = new Set(selectedIds);
-
-    for (const roleId of selectedIdSet) {
+// ROLE_SYNC_FIX_V1
+async function synchronizeUserRoles(userId, existingRoles, selectedIds) {
+    const path = `/admin/users/${userId}`;
+    const current = await apiRequest(path);
+    const existingIds = new Set((current.roles || []).map(role => Number(role.role_id)));
+    const desired = new Set(selectedIds.map(Number));
+    for (const roleId of desired) {
         if (existingIds.has(roleId)) continue;
-
-        await apiRequest(
-            `/admin/users/${userId}/roles/${roleId}`,
-            {
-                method: "PUT",
-            },
-        );
+        try {
+            await apiRequest(`${path}/roles/${roleId}`, {method: "PUT"});
+        } catch (error) {
+            if (error.code !== "ROLE_ALREADY_ASSIGNED") throw error;
+            const latest = await apiRequest(path);
+            if (!(latest.roles || []).some(r => Number(r.role_id) === roleId)) throw error;
+        }
     }
-
     for (const roleId of existingIds) {
-        if (selectedIdSet.has(roleId)) continue;
-
-        await apiRequest(
-            `/admin/users/${userId}/roles/${roleId}`,
-            {
-                method: "DELETE",
-            },
-        );
+        if (desired.has(roleId)) continue;
+        try {
+            await apiRequest(`${path}/roles/${roleId}`, {method: "DELETE"});
+        } catch (error) {
+            if (error.code !== "ROLE_ASSIGNMENT_NOT_FOUND") throw error;
+            const latest = await apiRequest(path);
+            if ((latest.roles || []).some(r => Number(r.role_id) === roleId)) throw error;
+        }
+    }
+    const latest = await apiRequest(path);
+    const actual = new Set((latest.roles || []).map(r => Number(r.role_id)));
+    if (actual.size !== desired.size || [...desired].some(id => !actual.has(id))) {
+        throw new Error("Vai trò chưa khớp với lựa chọn. Vui lòng kiểm tra và lưu lại.");
     }
 }
 
@@ -1030,12 +1035,20 @@ function setEditBusy(busy) {
 }
 
 function showEditError(message) {
+    if (!String(message ?? "").trim()) {
+        clearEditError();
+        return;
+    }
+    elements.editError.classList.remove("alert--success");
+    elements.editError.classList.add("alert--error");
     elements.editError.textContent = message;
     elements.editError.hidden = false;
     elements.editLoading.hidden = true;
 }
 
 function clearEditError() {
+    elements.editError.classList.remove("alert--success");
+    elements.editError.classList.add("alert--error");
     elements.editError.textContent = "";
     elements.editError.hidden = true;
 }
@@ -1210,3 +1223,214 @@ function errorMessage(payload, fallback) {
 
     return fallback;
 }
+
+
+// Bulk user import
+ function initializeBulkUserImport() {
+    const get = id => document.getElementById("user-import-" + id);
+    const dialog = get("dialog"), file = get("file"), message = get("message");
+    const results = get("results"), preview = get("preview"), confirm = get("confirm"), close = get("close");
+    if (!dialog) return;
+    let ready = false, busy = false;
+    function reset() {
+        ready = false; confirm.disabled = true;
+        results.replaceChildren(); message.textContent = "";
+    }
+    get("toggle").addEventListener("click", () => { file.value = ""; reset(); dialog.showModal(); });
+    close.addEventListener("click", () => { if (!busy) dialog.close(); });
+    dialog.addEventListener("cancel", e => { if (busy) e.preventDefault(); });
+    dialog.addEventListener("close", () => { file.value = ""; reset(); });
+    file.addEventListener("change", reset);
+    get("template").addEventListener("click", async () => {
+        const button = get("template"); button.disabled = true;
+        try {
+            const download = () => fetch(`${API_PREFIX}/admin/users/import/template`, {
+                headers: {Authorization: `Bearer ${sessionStorage.getItem(STORAGE_KEYS.accessToken) || ""}`}
+            });
+            let response = await download();
+            if (response.status === 401 && await refreshAdminSession()) response = await download();
+            if (!response.ok) throw new Error(`Không tải được file mẫu (${response.status}).`);
+            const url = URL.createObjectURL(await response.blob());
+            const a = document.createElement("a"); a.href = url; a.download = "Mau_nhap_tai_khoan.xlsx";
+            document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (e) { alert(e.message); } finally { button.disabled = false; }
+    });
+    async function submit(isPreview) {
+        if (busy || (!isPreview && !ready)) return;
+        const selected = file.files[0];
+        if (!selected || !selected.name.toLowerCase().endsWith(".xlsx") || selected.size > 2 * 1024 * 1024) {
+            reset(); message.textContent = "Chọn file .xlsx không quá 2 MB."; return;
+        }
+        reset(); busy = true;
+        preview.disabled = file.disabled = close.disabled = true;
+        message.textContent = isPreview ? "Đang kiểm tra..." : "Đang nhập tài khoản...";
+        try {
+            const body = new FormData(); body.append("file", selected);
+            const data = await apiRequest(`/admin/users/import?preview=${isPreview}`, {method:"POST", body});
+            for (const item of data.results) {
+                const tr = document.createElement("tr");
+                [item.row, item.full_name, item.email, item.valid ? (isPreview ? "Hợp lệ" : "Thành công") : item.error].forEach((value, i) => {
+                    const td = document.createElement("td"); td.textContent = value ?? "";
+                    if (i === 3) td.style.color = item.valid ? "#15803d" : "#dc2626";
+                    tr.append(td);
+                }); results.append(tr);
+            }
+            message.textContent = `Tổng: ${data.total} | ${isPreview ? "Hợp lệ" : "Thành công"}: ${data.success} | Lỗi: ${data.failed}`;
+            ready = isPreview && data.success > 0;
+            if (!isPreview) {
+                adminState.page = 1;
+                try { await Promise.all([loadUsers(), loadAdminSummary()]); }
+                catch { message.textContent += " | Tải lại trang để cập nhật danh sách."; }
+            }
+        } catch (e) { message.textContent = e.message; }
+        finally { busy = false; preview.disabled = file.disabled = close.disabled = false; confirm.disabled = !ready; }
+    }
+    preview.addEventListener("click", () => submit(true));
+    confirm.addEventListener("click", () => { if (ready && window.confirm("Tạo các tài khoản hợp lệ?")) submit(false); });
+}
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeBulkUserImport, {once:true});
+} else {
+    initializeBulkUserImport();
+}
+
+// ACCOUNT_EXPORT_V1
+let accountBulkBusy = false;
+const accountBulkSelected = new Map();
+const accountBulkGet = id => document.getElementById(id);
+function accountBulkReset() { accountBulkSelected.clear(); }
+function accountBulkSync() {
+    const boxes = [...document.querySelectorAll("#user-table-body .account-bulk-check:not([data-protected])")];
+    for (const box of boxes) box.disabled = accountBulkBusy;
+    const all = accountBulkGet("account-bulk-all");
+    all.checked = boxes.length > 0 && boxes.every(b => b.checked);
+    all.indeterminate = boxes.some(b => b.checked) && !all.checked;
+    all.disabled = accountBulkBusy || !boxes.length;
+    accountBulkGet("account-bulk-count").textContent = `Đã chọn ${accountBulkSelected.size} tài khoản`;
+    accountBulkGet("account-bulk-lock").disabled = accountBulkBusy || ![...accountBulkSelected.values()].some(u => u.is_active);
+    accountBulkGet("account-bulk-unlock").disabled = accountBulkBusy || ![...accountBulkSelected.values()].some(u => !u.is_active);
+}
+function accountBulkCell(user) {
+    const cell = document.createElement("td"); cell.dataset.label = "Chọn";
+    const box = document.createElement("input"); box.type = "checkbox"; box.className = "account-bulk-check";
+    box.setAttribute("aria-label", `Chọn ${user.email}`);
+    if (hasAdminRole(user) || user.user_id === adminState.user?.user_id) {
+        box.disabled = true; box.dataset.protected = "1"; box.title = "Tài khoản quản trị được bảo vệ";
+    }
+    box.addEventListener("change", () => {
+        if (box.checked) accountBulkSelected.set(user.user_id, user); else accountBulkSelected.delete(user.user_id);
+        accountBulkSync();
+    });
+    cell.append(box); return cell;
+}
+async function accountBulkApply(active) {
+    if (accountBulkBusy || adminState.loading) return;
+    const users = [...accountBulkSelected.values()].filter(u => u.is_active !== active);
+    if (!users.length || !window.confirm(`${active ? "Mở khóa" : "Khóa"} ${users.length} tài khoản?`)) return;
+    accountBulkBusy = true; accountBulkSync();
+    const result = accountBulkGet("account-bulk-result");
+    let ok = 0; const errors = [];
+    try {
+        for (const user of users) {
+            result.textContent = `Đang xử lý ${ok + errors.length}/${users.length}...`;
+            try {
+                const latest = await apiRequest(`/admin/users/${user.user_id}`);
+                if (hasAdminRole(latest) || latest.user_id === adminState.user?.user_id) throw new Error("Tài khoản quản trị được bảo vệ.");
+                await apiRequest(`/admin/users/${user.user_id}`, {method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify({is_active:active})});
+                ok++;
+            } catch(e) { errors.push(`${user.email}: ${e.message}`); }
+        }
+        await Promise.all([loadUsers(), loadAdminSummary()]);
+    } finally {
+        accountBulkBusy = false; accountBulkSync();
+        result.textContent = `Thành công: ${ok} | Lỗi: ${errors.length}` + (errors.length ? "\n" + errors.join("\n") : "");
+    }
+}
+document.addEventListener("DOMContentLoaded", () => {
+    const all = accountBulkGet("account-bulk-all");
+    all.addEventListener("change", () => {
+        const checked = all.checked;
+        for (const box of document.querySelectorAll("#user-table-body .account-bulk-check:not(:disabled)")) {
+            box.checked = checked; box.dispatchEvent(new Event("change"));
+        }
+    });
+    accountBulkGet("account-bulk-lock").addEventListener("click", () => accountBulkApply(false));
+    accountBulkGet("account-bulk-unlock").addEventListener("click", () => accountBulkApply(true));
+    const button = accountBulkGet("user-export");
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+            const query = new URLSearchParams(buildUserQuery()); query.delete("page"); query.delete("page_size");
+            const download = () => fetch(`${API_PREFIX}/admin/users/export?${query}`, {headers:{Authorization:`Bearer ${sessionStorage.getItem(STORAGE_KEYS.accessToken) || ""}`}});
+            let response = await download();
+            if (response.status === 401 && await refreshAdminSession()) response = await download();
+            if (!response.ok) throw new Error(`Không xuất được Excel (${response.status}). Hãy kiểm tra quyền hoặc thu hẹp bộ lọc.`);
+            const url = URL.createObjectURL(await response.blob());
+            const a = document.createElement("a"); a.href = url; a.download = "Danh_sach_tai_khoan.xlsx";
+            document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch(e) { alert(e.message); } finally { button.disabled = false; }
+    });
+});
+
+
+// DEPARTMENT_MANAGEMENT_V1
+ document.addEventListener('DOMContentLoaded', () => {
+ const el = id => document.getElementById(id);
+ let rows=[], editing=null;
+ const message = text => {el('dept-message').textContent=text;};
+ function render(){
+ const body=el('dept-rows'); body.replaceChildren();
+ const q=el('dept-search').value.toLocaleLowerCase().trim();
+ const summary=el('dept-summary'); summary.replaceChildren();
+ for(const [label,value] of [['Tổng phòng ban',rows.length],['Đang hoạt động',rows.filter(d=>d.is_active).length],['Ngừng hoạt động',rows.filter(d=>!d.is_active).length]]){const card=document.createElement('div');card.className='admin-summary-card';const title=document.createElement('span');title.textContent=label;const number=document.createElement('strong');number.textContent=value;card.append(title,number);summary.append(card);}
+ const filtered=rows.filter(d=>d.department_name.toLocaleLowerCase().includes(q));
+ for(const d of filtered){
+ const tr=body.insertRow(); for(const [label,v] of [['ID',d.department_id],['Tên phòng ban',d.department_name],['Nhân sự',d.user_count]]){const td=tr.insertCell();td.dataset.label=label;td.textContent=v;}
+ const td=tr.insertCell();td.dataset.label='Trạng thái';const status=document.createElement('span');status.className='catalog-status catalog-status--'+(d.is_active?'active':'inactive');status.textContent=d.is_active?'Hoạt động':'Ngừng hoạt động';td.append(status);
+ const b=document.createElement('button'); b.type='button'; b.className='button button--secondary'; b.textContent='Chỉnh sửa'; b.onclick=()=>open(d); const action=tr.insertCell();action.dataset.label='Thao tác';action.append(b);
+ } if(!filtered.length){const td=body.insertRow().insertCell();td.colSpan=5;td.textContent='Không tìm thấy phòng ban.';} }
+ function open(d){editing=d?.department_id??null; el('dept-name').value=d?.department_name??''; el('dept-description').value=d?.description??''; el('dept-active').value=String(d?.is_active??true); el('dept-form').hidden=false; el('dept-name').focus();}
+ async function refresh(){try{rows=await apiRequest('/admin/departments/management');render();message('');}catch(e){console.error('Department list:',e);message(e.message+' (HTTP '+(e.status||'—')+')');throw e;}}
+ el('dept-add').onclick=()=>open(null); el('dept-cancel').onclick=()=>{el('dept-form').hidden=true;}; el('dept-search').oninput=render;
+ el('dept-form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;try{
+ await apiRequest('/admin/departments'+(editing===null?'':'/'+editing),{method:editing===null?'POST':'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({department_name:el('dept-name').value,description:el('dept-description').value,is_active:el('dept-active').value==='true'})});
+ el('dept-form').hidden=true;message('Đã lưu phòng ban.');await refresh();await loadAdminCatalogs();await loadUsers();
+ }catch(err){message(err.message);}finally{b.disabled=false;}};
+ const shell=el('admin-shell'); if(!shell.hidden)refresh().catch(e=>message(e.message));else {const observer=new MutationObserver(()=>{if(!shell.hidden){observer.disconnect();refresh().catch(e=>message(e.message));}});observer.observe(shell,{attributes:true,attributeFilter:['hidden']});}
+ });
+
+document.addEventListener("DOMContentLoaded", async () => {
+ const form=document.getElementById("operating-form"); if(!form)return;
+ const fields=document.getElementById("operating-fields"), msg=document.getElementById("operating-message");
+ const keys=["auto_assign","assignment_notice","sla_notice","rating_enabled"];
+ const input=k=>document.getElementById("setting-"+k);
+ const render=data=>keys.forEach(k=>{input(k).checked=data[k]===true;});
+ try{render(await apiRequest("/admin/operating-settings"));fields.disabled=false;}catch(e){msg.textContent=e.message;return;}
+ document.getElementById("operating-default").onclick=()=>{render(Object.fromEntries(keys.map(k=>[k,true])));msg.textContent="Đã chọn mặc định. Nhấn Lưu cấu hình để áp dụng.";};
+ form.addEventListener("submit",async e=>{e.preventDefault();const data=Object.fromEntries(keys.map(k=>[k,input(k).checked]));fields.disabled=true;try{render(await apiRequest("/admin/operating-settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}));msg.textContent="Đã lưu cấu hình.";}catch(err){msg.textContent=err.message;}finally{fields.disabled=false;}});
+});
+
+
+// SLA_ADMIN_V1
+window.addEventListener('admin:authenticated', () => {
+ const $=id=>document.getElementById('sla-admin-'+id), form=$('form');
+ let selected=null, busy=false;
+ const fields=['response','resolution','warning','escalation'];
+ const keys=['response_target_minutes','resolution_target_minutes','warning_percent','escalation_percent'];
+ function msg(t){$('message').textContent=t;}
+ function cell(tr,v){const td=tr.insertCell();td.textContent=v??'—';return td;}
+ async function load(){
+  try {const data=await apiRequest('/admin/sla-policies'); $('rows').replaceChildren();$('history').replaceChildren();
+   for(const item of data){const p=item.current,tr=$('rows').insertRow();cell(tr,item.priority_code+' – '+item.priority_name);cell(tr,p?.version_no);cell(tr,p?.response_target_minutes);cell(tr,p?.resolution_target_minutes);cell(tr,p?p.warning_percent+'%':null);cell(tr,p?p.escalation_percent+'%':null);
+    const b=document.createElement('button');b.type='button';b.className='button button--secondary';b.textContent=p?'Chỉnh sửa':'Tạo chính sách';b.disabled=!item.is_active;b.onclick=()=>{selected=item;$('title').textContent=item.priority_name;fields.forEach((f,i)=>{$(f).value=p?.[keys[i]]??[30,240,80,150][i];});form.hidden=false;};tr.insertCell().append(b);
+    for(const h of item.history){const line=document.createElement('p');line.textContent=`${item.priority_code} | v${h.version_no} | ${h.response_target_minutes}/${h.resolution_target_minutes} phút | ${h.warning_percent}% / ${h.escalation_percent}% | ${new Date(h.effective_from).toLocaleString('vi-VN')} – ${h.effective_to?new Date(h.effective_to).toLocaleString('vi-VN'):'Chưa kết thúc'}`;$('history').append(line);}
+   } msg('');
+  }catch(e){msg(e.message+' (HTTP '+(e.status||'—')+')');}
+ }
+ $('refresh').onclick=()=>{if(!busy){form.hidden=true;selected=null;load();}};
+ $('cancel').onclick=()=>{if(!busy){form.hidden=true;selected=null;}};
+ form.addEventListener('submit',async e=>{e.preventDefault();if(!selected||busy)return;const payload={expected_version:selected.latest_version};fields.forEach((f,i)=>payload[keys[i]]=Number($(f).value));if(payload.resolution_target_minutes<payload.response_target_minutes){msg('Thời hạn giải quyết phải lớn hơn hoặc bằng thời hạn phản hồi.');return;}if(!confirm('Tạo phiên bản SLA mới?'))return;busy=true;const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await apiRequest('/admin/sla-policies/'+selected.priority_id+'/versions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});form.hidden=true;selected=null;await load();}catch(e){msg(e.message+' (HTTP '+(e.status||'—')+')');}finally{busy=false;submit.disabled=false;}});
+ load();
+});
+
+/* reset-password-feedback-fix */

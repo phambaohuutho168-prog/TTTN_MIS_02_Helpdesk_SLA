@@ -117,6 +117,7 @@ async def create_user_record(
         email=email,
         full_name=full_name,
         password_hash=password_hash,
+        must_change_password=True,
         phone=phone,
         department_id=department_id,
         is_active=is_active,

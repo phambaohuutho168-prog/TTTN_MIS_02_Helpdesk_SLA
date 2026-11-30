@@ -74,6 +74,15 @@ async def test_admin_creates_account_with_role(
             "password": payload["password"],
         },
     )
+    assert login_response.status_code == 403
+    proof = login_response.headers["X-First-Login"]
+    change = await client.post("/account/first-login", json={
+        "challenge": proof, "new_password": "Personal-Test-456!",
+    })
+    assert change.status_code == 200
+    login_response = await client.post("/api/v1/auth/login", json={
+        "email": payload["email"], "password": "Personal-Test-456!",
+    })
     assert login_response.status_code == 200
 
 

@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -64,3 +64,22 @@ async def get_sla_performance(
         code="SLA_PERFORMANCE_RETRIEVED",
         message="Lấy hiệu suất SLA thành công.",
     )
+
+
+@router.get("/export/{file_format}", summary="Xuất báo cáo Dashboard")
+async def export_dashboard(
+    file_format: Literal["xlsx", "pdf"],
+    filters: Annotated[DashboardQuery, Query()],
+    context: ProcessorOrAdminContext,
+    session: Annotated[AsyncSession, Depends(get_db)],
+):
+    from fastapi.concurrency import run_in_threadpool
+    from fastapi.responses import Response
+    from app.services.dashboard_export import report_sections, metadata, excel_report, pdf_report
+    overview = await dashboard_service.get_dashboard_overview(session, current_user=context.user, query=filters)
+    sla = await dashboard_service.get_sla_performance(session, current_user=context.user, query=filters)
+    sections = report_sections(overview, sla)
+    meta = metadata(filters, context.user, sla)
+    content = await run_in_threadpool(excel_report if file_format == "xlsx" else pdf_report, sections, meta)
+    mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" if file_format == "xlsx" else "application/pdf"
+    return Response(content, media_type=mime, headers={"Content-Disposition": f'attachment; filename="Bao_cao_Helpdesk_SLA.{file_format}"', "Cache-Control": "no-store"})

@@ -6,6 +6,8 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from app.api.recovery import router as recovery_router
+from app.api.first_login import router as first_login_router
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.errors import register_exception_handlers
@@ -42,6 +44,8 @@ app.mount(
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+app.include_router(first_login_router)
+app.include_router(recovery_router)
 
 
 @app.get("/", include_in_schema=False)

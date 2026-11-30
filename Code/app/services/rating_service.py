@@ -35,6 +35,9 @@ async def create_rating(
     payload: RatingCreateRequest,
     ip_address: str | None,
 ) -> RatingResponse:
+    from app.services.operating_settings_service import read_settings
+    if not (await read_settings(session))["rating_enabled"]:
+        raise AppError(409, "RATING_DISABLED", "Chức năng đánh giá đang tạm tắt.")
     if RoleCode.REQUESTER.value not in actor.role_codes:
         raise AppError(
             409,
@@ -124,6 +127,9 @@ async def get_rating(
     )
     rating = await rating_repository.get_rating_by_ticket_id(session, ticket_id)
     if rating is None:
+        from app.services.operating_settings_service import read_settings
+        if not (await read_settings(session))["rating_enabled"]:
+            raise AppError(409, "RATING_DISABLED", "Chức năng đánh giá đang tạm tắt.")
         raise AppError(
             404,
             "RATING_NOT_FOUND",

@@ -1,4 +1,11 @@
 from typing import Annotated
+from io import BytesIO
+from datetime import timedelta, timezone
+from fastapi.responses import StreamingResponse
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment
+from openpyxl.utils import get_column_letter
+from app.core.errors import AppError
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -57,6 +64,48 @@ async def assign_ticket(
         code=result.response_code,
         message=result.message,
     )
+
+
+@router.get("/export", summary="Xuất danh sách ticket Excel")
+async def export_tickets(
+    filters: Annotated[TicketListQuery, Query()],
+    context: AnyBusinessRoleContext,
+    session: Annotated[AsyncSession, Depends(get_db)],
+):
+    query = filters.model_copy(update={"page": 1, "page_size": 100})
+    data = await ticket_service.list_tickets(session, current_user=context.user, query=query)
+    if data.total > 10000:
+        raise AppError(422, "EXPORT_LIMIT", "Tối đa 10.000 ticket. Vui lòng thu hẹp bộ lọc.")
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Ticket"
+    ws.append(["Mã ticket", "Tiêu đề", "Người gửi", "Người xử lý", "Danh mục", "Ưu tiên", "Trạng thái", "Ngày tạo (UTC+7)", "Cập nhật (UTC+7)"])
+    def local_time(value):
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone(timedelta(hours=7))).replace(tzinfo=None)
+    for page in range(1, max(1, data.total_pages) + 1):
+        if page != 1:
+            data = await ticket_service.list_tickets(session, current_user=context.user, query=query.model_copy(update={"page": page}))
+        for t in data.items:
+            ws.append([t.ticket_code, t.title, t.requester.full_name, t.current_assignee.full_name if t.current_assignee else "", t.category.category_name, t.priority.priority_name, t.status.status_name, local_time(t.created_at), local_time(t.updated_at)])
+            for cell in ws[ws.max_row]:
+                if isinstance(cell.value, str):
+                    cell.data_type = "s"
+                elif cell.column in (8, 9):
+                    cell.number_format = "dd/mm/yyyy hh:mm"
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="2454D5")
+        cell.alignment = Alignment(vertical="center")
+    for i, width in enumerate([22, 55, 28, 28, 28, 18, 24, 24, 24], 1):
+        ws.column_dimensions[get_column_letter(i)].width = width
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    return StreamingResponse(output, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": 'attachment; filename="Danh_sach_ticket.xlsx"', "Cache-Control": "no-store"})
 
 
 @router.get(

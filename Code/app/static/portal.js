@@ -141,6 +141,13 @@ async function handleLogin(event) {
         });
 
         const payload = await parseResponse(response);
+        if (response.status === 403 && response.headers.has("X-First-Login")) {
+            sessionStorage.setItem("first-login-proof", response.headers.get("X-First-Login"));
+            sessionStorage.setItem("first-login-source", location.pathname);
+            elements.loginPassword.value = "";
+            location.assign("/account/first-login");
+            return;
+        }
 
         if (!response.ok) {
             throw new Error(

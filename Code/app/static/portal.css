@@ -2055,3 +2055,160 @@ h1 {
         width: 100%;
     }
 }
+/* Màn hình đăng nhập của cổng hỗ trợ */
+#auth-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0;
+    max-width: 960px;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid #dce3ee;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 16px 48px rgb(24 43 77 / 10%);
+}
+
+#auth-panel .welcome-card,
+#auth-panel .login-card {
+    min-width: 0;
+    margin: 0;
+    padding: clamp(28px, 4vw, 52px);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+#auth-panel .welcome-card {
+    display: grid;
+    align-content: center;
+    gap: 14px;
+    min-height: 430px;
+    color: #fff;
+    background: linear-gradient(135deg, #102f65, #091c41);
+}
+
+#auth-panel .welcome-card h1 {
+    margin: 0;
+    font-size: clamp(32px, 3.6vw, 46px);
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+}
+
+#auth-panel .welcome-card p {
+    max-width: 34ch;
+    margin: 0;
+    color: #dce8ff;
+    line-height: 1.6;
+}
+
+#auth-panel .login-card {
+    align-content: center;
+    gap: 10px;
+}
+
+#auth-panel .login-card h2 {
+    margin: 0;
+    color: #182339;
+    font-size: 30px;
+}
+
+#auth-panel .login-intro {
+    margin: 8px 0 12px;
+    color: #536078;
+    line-height: 1.5;
+}
+
+#auth-panel #login-button {
+    min-height: 46px;
+    background: #2054cf;
+}
+
+#auth-panel #login-button:hover {
+    background: #1946ae;
+}
+
+@media (max-width: 720px) {
+    #auth-panel {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+        border-radius: 18px;
+    }
+
+    #auth-panel .welcome-card {
+        grid-row: 1;
+    }
+
+    #auth-panel .welcome-card {
+        min-height: auto;
+        padding: 24px;
+    }
+
+    #auth-panel .welcome-card h1 {
+        font-size: 26px;
+    }
+}
+
+/* PROFILE_ACTIONS_SYNC_V1 */
+.profile-actions-sync {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.profile-actions-sync > button:is(#profile-submit, #own-password-open, #profile-cancel) {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 144px;
+    width: 144px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    margin: 0;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+@media (max-width: 520px) {
+    .profile-actions-sync > button:is(#profile-submit, #own-password-open, #profile-cancel) {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+}
+
+/* PASSWORD_ACTIONS_SYNC_V1 */
+#own-password-dialog .form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+#own-password-dialog .form-actions > button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 180px;
+    width: 180px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    margin: 0;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+@media (max-width: 520px) {
+    #own-password-dialog .form-actions > button {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+}
