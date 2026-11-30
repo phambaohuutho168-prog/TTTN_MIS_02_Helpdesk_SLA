@@ -122,6 +122,7 @@
 
     function initialize() {
         cacheElements();
+        document.getElementById("ticket-export").addEventListener("click", exportTickets);
 
         elements.filterForm.addEventListener("submit", handleFilterSubmit);
         elements.filterReset.addEventListener("click", resetFilters);
@@ -401,6 +402,37 @@
         }
 
         return query.toString();
+    }
+
+    async function exportTickets() {
+        const button = document.getElementById("ticket-export");
+        button.disabled = true;
+        button.textContent = "Đang xuất...";
+        clearListError();
+        try {
+            const query = new URLSearchParams(buildTicketQuery());
+            query.delete("page");
+            query.delete("page_size");
+            const download = () => fetch(`${API_PREFIX}/tickets/export?${query}`, {
+                headers: { Authorization: `Bearer ${sessionStorage.getItem(STORAGE_KEYS.accessToken)}` }
+            });
+            let response = await download();
+            if (response.status === 401 && await refreshSession()) response = await download();
+            if (!response.ok) throw new Error(errorMessage(await parseResponse(response), `Xuất Excel thất bại (${response.status}).`));
+            const url = URL.createObjectURL(await response.blob());
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "Danh_sach_ticket.xlsx";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (error) {
+            showListError(error.message);
+        } finally {
+            button.disabled = false;
+            button.textContent = "Xuất Excel";
+        }
     }
 
     async function loadTickets() {

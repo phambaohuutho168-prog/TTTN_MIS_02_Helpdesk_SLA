@@ -85,6 +85,8 @@ async def create_admin_user(
         )
         if department is None:
             raise AppError(404, "DEPARTMENT_NOT_FOUND", "Không tìm thấy phòng ban.")
+        if not department.is_active:
+            raise AppError(409, "DEPARTMENT_INACTIVE", "Phòng ban đã ngừng hoạt động.")
 
     roles = await role_repository.get_roles_by_ids(
         session,
@@ -172,6 +174,8 @@ async def update_admin_user(
         )
         if department is None:
             raise AppError(404, "DEPARTMENT_NOT_FOUND", "Không tìm thấy phòng ban.")
+        if not department.is_active and payload.department_id != user.department_id:
+            raise AppError(409, "DEPARTMENT_INACTIVE", "Phòng ban đã ngừng hoạt động.")
 
     if (
         "is_active" in fields
@@ -257,6 +261,7 @@ async def reset_admin_user_password(
 
     old_version = user.session_version
     user.password_hash = new_password_hash
+    user.must_change_password = True
     user.session_version = old_version + 1
 
     await audit_repository.append_audit(

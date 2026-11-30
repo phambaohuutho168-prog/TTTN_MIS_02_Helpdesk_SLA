@@ -43,3 +43,7 @@ __all__ = [
     "User",
     "UserRole",
 ]
+
+from app.models.operating_settings import OperatingSettings
+
+from app.models.knowledge import KnowledgeArticle, KnowledgeVote

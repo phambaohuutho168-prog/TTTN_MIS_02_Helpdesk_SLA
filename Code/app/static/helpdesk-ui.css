@@ -1,0 +1,49 @@
+/* Helpdesk shared UI v1 */
+:root {
+  --ui-primary: #2457d6; --ui-secondary: #edf2ff;
+  --ui-radius: 10px; --ui-control: 44px; --ui-gap: 8px;
+}
+.button, .admin-action-button, .catalog-edit-button, .audit-detail-button {
+  box-sizing: border-box; display: inline-flex; align-items: center;
+  justify-content: center; text-align: center; gap: 6px;
+  min-height: var(--ui-control); padding: 10px 16px;
+  border-radius: var(--ui-radius); font-family: inherit;
+  font-size: 14px; font-weight: 600; line-height: 1.25;
+  vertical-align: middle; text-decoration: none; cursor: pointer;
+}
+.button--primary { color: white; background: var(--ui-primary); }
+.button--primary:hover:not(:disabled) { background: #1946ae; }
+.button--secondary, .admin-action-button { color: var(--ui-primary); background: var(--ui-secondary); border-color: transparent; }
+.button--secondary:hover:not(:disabled), .admin-action-button:hover:not(:disabled) { background: #dfe8ff; }
+.button--success { background: #16815d; color: white; }
+.button--danger { background: #bd2c3b; color: white; }
+.button--danger-outline { background: #fff5f5; color: #b42318; border-color: #fecaca; }
+.button--warning { background: #ffdfad; color: #7a3d00; }
+.button--small, td .button, .admin-action-button, .catalog-edit-button, .audit-detail-button { min-height: 36px; padding: 7px 12px; font-size: 13px; }
+.form-actions, .admin-filter-actions, .filter-actions { align-items: center; gap: var(--ui-gap); }
+.form-actions > .button, .admin-filter-actions > .button, .filter-actions > .button { margin: 0; }
+.form-actions > .button:not(.button--small) { min-height: 44px; }
+.button:focus-visible, .admin-action-button:focus-visible, .dialog-close:focus-visible, .icon-button:focus-visible { outline: 3px solid #91adf4; outline-offset: 2px; }
+.button:disabled, .admin-action-button:disabled { opacity: .55; cursor: not-allowed; }
+.field-group input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), .field-group select, .filter-field input:not([type=checkbox]):not([type=radio]), .filter-field select, .login-card input:not([type=checkbox]):not([type=radio]) { box-sizing: border-box; min-height: 44px; border-radius: 10px; font-size: 14px; }
+.field-group textarea, .filter-field textarea { border-radius: 10px; font-size: 14px; }
+.dialog-close { box-sizing: border-box; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: #edf2ff; color: #2457d6; cursor: pointer; font-size: 18px; }
+@media (max-width: 520px) {
+  .form-actions > .button:not(.button--small) { max-width: 100%; }
+}
+
+/* HELPDESK LOGOUT START */
+#logout-button, #admin-logout-button {
+    background: #dc2626 !important;
+    color: #fff !important;
+    border-color: #dc2626 !important;
+}
+#logout-button:hover:not(:disabled), #admin-logout-button:hover:not(:disabled) {
+    background: #b91c1c !important;
+    border-color: #b91c1c !important;
+}
+#logout-button:focus-visible, #admin-logout-button:focus-visible {
+    outline: 3px solid #fca5a5;
+    outline-offset: 2px;
+}
+/* HELPDESK LOGOUT END */

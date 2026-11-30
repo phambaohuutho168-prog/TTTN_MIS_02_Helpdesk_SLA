@@ -4,6 +4,7 @@ from typing import Any
 from anyio import to_thread
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.first_login import require_first_password
 from app.core.config import settings
 from app.core.errors import AppError
 from app.core.security import (
@@ -167,6 +168,8 @@ async def login(
         )
 
     await store.clear_login_failures(email, ip_address)
+    if user.must_change_password:
+        raise require_first_password(user)
     token_data = await _issue_token_pair(user, store)
     await audit_repository.append_audit(
         session,
@@ -223,6 +226,10 @@ async def refresh(
             "Tài khoản đã bị khóa hoặc vô hiệu hóa.",
         )
 
+    if claims.get("session_version", 0) != user.session_version:
+        await store.revoke_family(family_id)
+        raise AppError(401, "AUTH_REFRESH_TOKEN_INVALID", "Phiên đăng nhập đã hết hiệu lực.")
+
     return await _issue_token_pair(
         user,
         store,
@@ -249,6 +256,8 @@ async def authenticate_access_token(
             "AUTH_ACCOUNT_INACTIVE",
             "Tài khoản đã bị khóa hoặc vô hiệu hóa.",
         )
+    if claims.get("session_version", 0) != user.session_version:
+        raise AppError(401, "AUTH_TOKEN_INVALID", "Phiên đăng nhập đã hết hiệu lực.")
     return AuthContext(user=user, claims=claims, token=token)
 
 

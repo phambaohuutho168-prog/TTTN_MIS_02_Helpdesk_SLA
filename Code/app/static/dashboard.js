@@ -33,6 +33,8 @@ document.addEventListener("DOMContentLoaded", initialize);
 
 function initialize() {
     cacheElements();
+    document.getElementById("report-xlsx").addEventListener("click", () => exportDashboardReport("xlsx"));
+    document.getElementById("report-pdf").addEventListener("click", () => exportDashboardReport("pdf"));
     setDefaultDates();
     elements.loginForm.addEventListener("submit", handleLogin);
     elements.dashboardFilters.addEventListener("submit", handleFilterSubmit);
@@ -102,6 +104,8 @@ function storeSession(tokenData) {
 }
 
 function clearSession() {
+    state.reportQuery = null;
+    syncReportButtons();
     state.accessToken = null;
     state.refreshToken = null;
     state.user = null;
@@ -133,6 +137,13 @@ async function handleLogin(event) {
             }),
         });
         const payload = await parseResponse(response);
+        if (response.status === 403 && response.headers.has("X-First-Login")) {
+            sessionStorage.setItem("first-login-proof", response.headers.get("X-First-Login"));
+            sessionStorage.setItem("first-login-source", location.pathname);
+            elements.loginPassword.value = "";
+            location.assign("/account/first-login");
+            return;
+        }
         if (!response.ok) throw new Error(errorMessage(payload, "Đăng nhập không thành công."));
         storeSession(payload.data);
         elements.loginPassword.value = "";
@@ -321,6 +332,7 @@ function dateBoundary(value, endOfDay) {
 
 async function loadDashboard() {
     if (state.loading) return;
+    state.reportQuery = null;
     setDashboardBusy(true);
     showDashboardError("");
     showDashboardSuccess("");
@@ -331,6 +343,7 @@ async function loadDashboard() {
             apiRequest(`/dashboard/sla-performance?${query}`),
         ]);
         renderDashboard(overview, sla);
+        state.reportQuery = query;
         const now = new Date();
         elements.lastUpdated.dateTime = now.toISOString();
         elements.lastUpdated.textContent = now.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
@@ -624,6 +637,7 @@ function setLoginBusy(busy) {
 
 function setDashboardBusy(busy) {
     state.loading = busy;
+    syncReportButtons();
     elements.loadingState.hidden = !busy;
     elements.dashboardContent.setAttribute("aria-busy", String(busy));
     elements.dashboardContent.classList.toggle("is-loading", busy);
@@ -654,5 +668,27 @@ function showDashboardSuccess(message) {
             elements.dashboardSuccess.hidden = true;
             state.successTimer = null;
         }, 5000);
+    }
+}
+
+async function exportDashboardReport(format) {
+    if (!state.accessToken || !dashboardRole() || state.loading || state.exporting || state.reportQuery == null) return;
+    state.exporting = true;
+    syncReportButtons();
+    try {
+        const download = () => fetch(`${API_PREFIX}/dashboard/export/${format}?${state.reportQuery}`, {headers:{Authorization:`Bearer ${state.accessToken}`}});
+        let response = await download();
+        if (response.status === 401 && await refreshSession()) response = await download();
+        if (!response.ok) throw new Error(errorMessage(await parseResponse(response), `Xuất báo cáo thất bại (${response.status}).`));
+        const url = URL.createObjectURL(await response.blob());
+        const a = document.createElement('a'); a.href=url; a.download=`Bao_cao_Helpdesk_SLA.${format}`;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    } catch (error) { showDashboardError(error.message); }
+    finally { state.exporting=false; syncReportButtons(); }
+}
+function syncReportButtons() {
+    for (const id of ['report-xlsx','report-pdf']) {
+        const button=document.getElementById(id);
+        if(button) button.disabled=state.loading || state.exporting || state.reportQuery == null || !state.accessToken;
     }
 }

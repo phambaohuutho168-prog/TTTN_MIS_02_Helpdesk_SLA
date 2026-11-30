@@ -821,3 +821,75 @@
         width: 100%;
     }
 }
+
+/* Bulk import toolbar v2 */
+.admin-user-toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; flex:0 0 auto; }
+.admin-user-toolbar > .button { box-sizing:border-box; width:144px; height:44px; min-height:44px; margin:0; padding:0 10px; display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; font-size:14px; border-radius:10px; }
+.admin-user-toolbar > .button--secondary:hover { background:#dfe8ff; }
+.admin-user-toolbar > .button--primary:hover { background:#1d46b5; }
+#user-import-dialog .button { margin-top:0; }
+#user-import-dialog .admin-edit-card { width:100%; }
+@media(max-width:900px) { .admin-user-toolbar { flex:0 1 auto; } }
+@media(max-width:640px) { .admin-user-toolbar { width:100%; } .admin-user-toolbar > .button { flex:1 1 135px; } }
+
+/* ACCOUNT_EXPORT_V1 */
+.account-bulk-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.account-bulk-toolbar span { margin-right:auto; }
+.account-bulk-toolbar .button { width:160px; height:44px; margin:0; border-radius:10px; font-size:14px; font-weight:600; }
+#account-bulk-lock:not(:disabled) { background:#dc2626 !important; color:white !important; }
+#account-bulk-unlock:not(:disabled) { background:#dcfce7 !important; color:#166534 !important; }
+#account-bulk-all, .account-bulk-check { width:18px; height:18px; min-height:0; accent-color:#2454d5; }
+.admin-user-toolbar { max-width:100%; flex-shrink:1; }
+
+/* BEGIN account-toolbar-grid */
+.admin-user-toolbar {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 448px;
+    max-width: 100%;
+    flex: 0 1 448px;
+}
+.admin-user-toolbar > .button {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    height: 44px;
+    white-space: normal;
+}
+.admin-user-toolbar > #user-create-toggle {
+    grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+    .admin-user-toolbar { width: 100%; flex: 0 1 auto; }
+}
+/* END account-toolbar-grid */
+
+/* DEPARTMENT_MANAGEMENT_V2 */
+#department-management-section .dept-search-field {max-width:480px;margin:0 0 20px;display:grid;gap:8px;}
+#department-management-section input,#department-management-section select,#department-management-section textarea {box-sizing:border-box;width:100%;min-height:44px;border:1px solid #d7deea;border-radius:10px;padding:10px 12px;font:inherit;background:#fff;}
+#department-management-section label {font-size:14px;font-weight:700;color:#3d4960;display:block;margin:8px 0;}
+#department-management-section textarea {min-height:96px;}
+#department-management-section #dept-form[hidden] {display:none!important;}
+#department-management-section #dept-form .form-actions {display:flex;gap:8px;margin-top:16px;}
+#department-management-section #dept-form .form-actions button {flex:1;min-height:44px;margin:0;}
+#department-management-section #dept-message:empty {display:none;}
+#department-management-section .admin-table {min-width:0;}
+#department-management-section #dept-add {margin-top:0;}
+
+#operating-settings .operating-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid #dce3ec}
+#operating-settings .operating-row p{margin:6px 0 0;color:#64748b;font-size:14px}
+#operating-settings input[role=switch]{appearance:none;width:48px;height:28px;min-height:28px;flex:0 0 48px;border:0;border-radius:20px;background:#94a3b8;position:relative;cursor:pointer;padding:0}
+#operating-settings input[role=switch]:checked{background:#15803d}
+#operating-settings input[role=switch]::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;background:white;border-radius:50%;transition:transform .15s}
+#operating-settings input[role=switch]:checked::after{transform:translateX(20px)}
+#operating-settings .form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#operating-settings .form-actions .button{margin:0;min-height:44px}
+
+/* reset-password-feedback-fix */
+#user-edit-error[hidden], #user-edit-error:empty { display: none !important; }
+#user-edit-error.alert--success {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+    border-color: #bbf7d0 !important;
+}

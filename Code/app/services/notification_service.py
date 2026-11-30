@@ -91,7 +91,10 @@ async def notify_assignment(
     assignee_id: int,
     is_reassignment: bool,
     created_at: datetime,
-) -> Notification:
+) -> Notification | None:
+    from app.services.operating_settings_service import read_settings
+    if not (await read_settings(session))["assignment_notice"]:
+        return None
     action = "Tái phân công" if is_reassignment else "Phân công"
     return await notification_repository.create_notification_record(
         session,

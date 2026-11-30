@@ -19,7 +19,13 @@ from app.api.v1.routes import (
 )
 
 
+from app.api.v1.routes import knowledge
+
+from app.api.v1.routes import heli
+
 api_router = APIRouter()
+api_router.include_router(heli.router)
+api_router.include_router(knowledge.router)
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(users.router)
