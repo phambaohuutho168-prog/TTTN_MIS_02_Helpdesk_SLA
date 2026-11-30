@@ -27,6 +27,7 @@ def _base_claims(
     token_type: str,
     expires_delta: timedelta,
     roles: list[str],
+    session_version: int,
     jti: str | None = None,
 ) -> dict[str, Any]:
     now = datetime.now(timezone.utc)
@@ -34,6 +35,7 @@ def _base_claims(
         "sub": str(user_id),
         "type": token_type,
         "roles": roles,
+        "session_version": session_version,
         "jti": jti or uuid4().hex,
         "iat": now,
         "exp": now + expires_delta,
@@ -42,12 +44,13 @@ def _base_claims(
     }
 
 
-def create_access_token(*, user_id: int, roles: list[str]) -> tuple[str, dict[str, Any]]:
+def create_access_token(*, user_id: int, roles: list[str], session_version: int = 0,) -> tuple[str, dict[str, Any]]:
     claims = _base_claims(
         user_id=user_id,
         token_type="access",
         expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
         roles=roles,
+        session_version=session_version,
     )
     token = jwt.encode(
         claims,
@@ -62,12 +65,14 @@ def create_refresh_token(
     user_id: int,
     roles: list[str],
     family_id: str | None = None,
+    session_version: int = 0,
 ) -> tuple[str, dict[str, Any]]:
     claims = _base_claims(
         user_id=user_id,
         token_type="refresh",
         expires_delta=timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
         roles=roles,
+        session_version=session_version,
     )
     claims["family_id"] = family_id or uuid4().hex
     token = jwt.encode(

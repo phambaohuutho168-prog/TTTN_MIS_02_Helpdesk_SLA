@@ -61,11 +61,13 @@ async def _issue_token_pair(
     access_token, _access_claims = create_access_token(
         user_id=user.user_id,
         roles=roles,
+        session_version=user.session_version,
     )
     refresh_token, refresh_claims = create_refresh_token(
         user_id=user.user_id,
         roles=roles,
         family_id=family_id,
+        session_version=user.session_version,
     )
     if old_refresh_claims is None:
         await store.create_refresh_session(refresh_claims)
@@ -144,6 +146,7 @@ async def login(
             "AUTH_INVALID_CREDENTIALS",
             "Email hoặc mật khẩu không đúng.",
         )
+
 
     if not user.is_active:
         await audit_repository.append_audit(

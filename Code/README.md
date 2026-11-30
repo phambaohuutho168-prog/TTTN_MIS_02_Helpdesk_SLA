@@ -1,13 +1,14 @@
 # Helpdesk Request and SLA Management System
-
 Hệ thống quản lý yêu cầu hỗ trợ và SLA được xây dựng bằng FastAPI. Dự án bao
 phủ quy trình từ tạo ticket, phân công, xử lý, theo dõi SLA, thông báo, đánh giá
 đến Dashboard KPI và kiểm thử nghiệm thu.
 
 Đề tài được triển khai theo 56 công việc, từ **CV001 đến CV056**. Mã `CVxxx`
 chỉ dùng để theo dõi công việc trong kế hoạch; tên thư mục và tên file sử dụng
-nội dung nghiệp vụ. Phần source code và kiểm thử CV023–CV056 hiện đạt
-**339/339 automated tests passed**.
+nội dung nghiệp vụ. Ở lần regression được ghi nhận trong bộ evidence, source code và kiểm thử
+CV023–CV056 đạt **339/339 automated tests passed**. Sau các thay đổi mới,
+hãy chạy lại full regression để xác nhận số liệu hiện tại.
+
 
 ## Công nghệ
 
@@ -110,22 +111,23 @@ README này được đặt trong thư mục `Code` của gói bàn giao.
 
 ```text
 .
-├── alembic/                  # Migration database
+
+├── alembic/                  # Migration database
 ├── app/
-│   ├── api/                  # Router và dependency
-│   ├── core/                 # Config, security, RBAC, SLA, error contract
-│   ├── database/             # PostgreSQL/Redis connection
-│   ├── models/               # SQLAlchemy models
-│   ├── repositories/         # Data-access layer
-│   ├── schemas/              # Pydantic request/response
-│   ├── services/             # Business logic
-│   └── static/               # CSS/JavaScript của Portal, Admin và Dashboard
-├── data/                     # Dữ liệu KPI mô phỏng
-├── evidence/                 # Test evidence, JUnit và biên bản
-├── scripts/                  # Seed, worker và test runner
-├── storage/                  # Tệp runtime cục bộ, không đóng gói bàn giao
-├── templates/                # Trang Portal, Admin và KPI Dashboard
-├── tests/                    # Automated tests
+│   ├── api/                  # Router và dependency
+│   ├── core/                 # Config, security, RBAC, SLA, error contract
+│   ├── database/             # PostgreSQL/Redis connection
+│   ├── models/               # SQLAlchemy models
+│   ├── repositories/         # Data-access layer
+│   ├── schemas/              # Pydantic request/response
+│   ├── services/             # Business logic
+│   └── static/               # CSS/JavaScript của Portal, Admin và Dashboard
+├── data/                     # Dữ liệu KPI mô phỏng
+├── evidence/                 # Test evidence, JUnit và biên bản
+├── scripts/                  # Seed, worker và test runner
+├── storage/                  # Tệp runtime cục bộ, không đóng gói bàn giao
+├── templates/                # Trang Portal, Admin và KPI Dashboard
+├── tests/                    # Automated tests
 ├── docker-compose.yml
 ├── pytest.ini
 ├── requirements.txt
@@ -143,7 +145,7 @@ Mở PowerShell tại thư mục `Code`:
 ```powershell
 py -m venv .venv
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
+.\\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
@@ -214,16 +216,61 @@ python -m uvicorn app.main:app --reload
 Các giao diện sử dụng chung phiên đăng nhập lưu trong `sessionStorage`:
 
 - `/portal`: đăng nhập, danh sách và bộ lọc ticket, tạo ticket, xem chi tiết,
-  phân công, workflow, trao đổi công khai/nội bộ, chỉnh sửa trao đổi, tệp đính
-  kèm, đánh giá, thông báo, hồ sơ cá nhân, lịch sử trạng thái/phân công và SLA;
-- `/admin`: tạo và quản lý tài khoản, vai trò, trạng thái hoạt động, danh mục,
-  mức ưu tiên và Audit Log;
+  phân công, workflow, trao đổi công khai/nội bộ, chỉnh sửa trao đổi, tệp đính
+  kèm, đánh giá, thông báo, hồ sơ cá nhân, lịch sử trạng thái/phân công và SLA;
+
+- `/admin`: tạo và quản lý tài khoản, cập nhật email, họ tên, số điện thoại,
+  phòng ban, vai trò, trạng thái hoạt động, danh mục,
+  mức ưu tiên và Audit Log;
+
 - `/dashboard`: theo dõi KPI và hiệu suất SLA theo phạm vi của Admin hoặc
-  Processor.
+  Processor.
 
 Requester chỉ truy cập ticket của mình. Processor chỉ truy cập ticket được
 phân công. Admin có phạm vi quản trị và giám sát toàn hệ thống. Các thao tác bị
 giới hạn đồng thời ở giao diện và API.
+
+### Cập nhật thông tin tài khoản Admin
+
+Lấy token - Mở Console trang admin và chạy:
+
+copy(sessionStorage.getItem("helpdesk.dashboard.accessToken"));
+
+Admin có thể cập nhật thông tin tài khoản thông qua endpoint:
+```http
+PATCH /api/v1/admin/users/{user_id}
+```
+Ví dụ request body chỉ cập nhật email:
+
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+Quy tắc cập nhật email:
+
+- Email phải đúng định dạng và được chuẩn hóa về chữ thường trước khi lưu.
+- Không chấp nhận email có giá trị `null`.
+- Email không được trùng với tài khoản khác; việc kiểm tra trùng không phân biệt
+  chữ hoa và chữ thường.
+- Email mới được lưu vào PostgreSQL.
+- Audit Log ghi nhận email trước và sau khi cập nhật.
+- Endpoint yêu cầu quyền Admin và Access Token hợp lệ.
+
+Các lỗi thường gặp:
+
+| HTTP status | Mã lỗi | Ý nghĩa |
+| --- | --- | --- |
+| `401` | `AUTH_TOKEN_EXPIRED` | Access Token đã hết hạn; đăng nhập lại để lấy token mới |
+| `409` | `EMAIL_ALREADY_EXISTS` | Email đã được tài khoản khác sử dụng |
+| `422` | `VALIDATION_ERROR` | Email hoặc request body không hợp lệ |
+| `404` | `USER_NOT_FOUND` | Không tìm thấy tài khoản cần cập nhật |
+
+Backend cập nhật email đã được kiểm tra thủ công qua Swagger và xác nhận dữ liệu
+được lưu thành công. Số liệu automated test trong README là kết quả của lần
+regression được ghi nhận trước thay đổi này; cần chạy lại full regression để
+xác nhận trạng thái kiểm thử mới nhất.
 
 ## 5. Vai trò và phạm vi truy cập
 
@@ -300,7 +347,9 @@ Requester có thể đánh giá một lần khi ticket ở `RESOLVED` hoặc `CL
 
 ```text
 POST /api/v1/tickets/{ticket_id}/rating
-GET  /api/v1/tickets/{ticket_id}/rating
+
+GET  /api/v1/tickets/{ticket_id}/rating
+
 ```
 
 Điểm hợp lệ từ 1 đến 5. Database có check constraint và unique constraint theo
@@ -309,7 +358,9 @@ GET  /api/v1/tickets/{ticket_id}/rating
 API notification:
 
 ```text
-GET   /api/v1/notifications
+
+GET   /api/v1/notifications
+
 PATCH /api/v1/notifications/{notification_id}/read
 PATCH /api/v1/notifications/read-all
 ```
@@ -338,7 +389,11 @@ Dashboard tại `/dashboard` có các trạng thái:
 - access denied;
 - data.
 
-Access token được lưu trong `sessionStorage`, không dùng `localStorage`.
+
+Access Token và Refresh Token được lưu trong `sessionStorage` của tab trình duyệt,
+không dùng `localStorage`. Khi Access Token hết hạn, người dùng cần đăng nhập lại
+hoặc sử dụng luồng refresh token do ứng dụng cung cấp. Không chia sẻ token.
+
 
 ## 10. Chạy toàn bộ kiểm thử
 
@@ -482,7 +537,9 @@ Kiểm tra secret và dữ liệu cục bộ:
 
 ```powershell
 git check-ignore .env
-git ls-files | Select-String -Pattern '(^|/)\.env$|\.db$|\.sqlite$|(^|/)storage/'
+
+git ls-files | Select-String -Pattern '(^|/)\\.env$|\\.db$|\\.sqlite$|(^|/)storage/'
+
 ```
 
 Lệnh thứ hai không được trả về `.env`, database hoặc tệp runtime trong
@@ -492,7 +549,9 @@ Kiểm tra file không cần thiết trong thư mục đóng gói:
 
 ```powershell
 Get-ChildItem -Recurse -Force | Where-Object {
-    $_.FullName -match '\\.git($|\\)|\\.venv($|\\)|__pycache__|\\.pytest_cache|\.pyc$|\\.env$|\\storage($|\\)'
+
+    $_.FullName -match '\\\\.git($|\\\\)|\\\\.venv($|\\\\)|__pycache__|\\\\.pytest_cache|\\.pyc$|\\\\.env$|\\\storage($|\\\\)'
+
 }
 ```
 
@@ -513,12 +572,19 @@ và tính cô lập. Ngoài kiểm thử tự động, hệ thống đã đượ
 
 Các nội dung đã xác nhận:
 
-1. migration PostgreSQL chạy thành công;
-2. PostgreSQL và Redis ở trạng thái healthy;
-3. seed dữ liệu chạy thành công;
-4. các API chính đã được smoke test;
-5. giao diện ba vai trò đã được kiểm tra thủ công;
-6. responsive trên desktop và mobile đạt yêu cầu.
+
+1\. migration PostgreSQL chạy thành công;
+
+2\. PostgreSQL và Redis ở trạng thái healthy;
+
+3\. seed dữ liệu chạy thành công;
+
+4\. các API chính đã được smoke test;
+
+5\. giao diện ba vai trò đã được kiểm tra thủ công;
+
+6\. responsive trên desktop và mobile đạt yêu cầu.
+
 
 Biên bản UAT vẫn cần chữ ký xác nhận thực tế nếu đơn vị hoặc giảng viên yêu cầu.
 Ảnh giao diện được quản lý trong bộ minh chứng bàn giao riêng.
@@ -530,8 +596,10 @@ Biên bản UAT vẫn cần chữ ký xác nhận thực tế nếu đơn vị h
 - Automated regression: `339/339 passed`.
 - KPI: `8/10`, đạt có điều kiện.
 - UAT: automated test đạt; kiểm thử thủ công ba vai trò đã hoàn thành; biên bản
-  cần chữ ký xác nhận nếu được yêu cầu.
+  cần chữ ký xác nhận nếu được yêu cầu.
+
 - UI: Portal, Admin và Dashboard đã hoàn thiện chức năng, trạng thái giao diện,
-  phân quyền và responsive.
+  phân quyền và responsive.
+
 - Gói bàn giao phải được làm sạch `.git`, `.env`, môi trường ảo, cache và dữ liệu
-  runtime trước khi nén.
+  runtime trước khi nén.

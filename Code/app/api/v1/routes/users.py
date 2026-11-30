@@ -9,6 +9,7 @@ from app.core.response import success_response
 from app.database.session import get_db
 from app.schemas.common import PageData, SuccessResponse
 from app.schemas.user import (
+    AdminPasswordResetRequest,
     AdminUserCreateRequest,
     AdminUserUpdateRequest,
     ProfileUpdateRequest,
@@ -136,6 +137,7 @@ async def update_user(
         user_id=user_id,
         actor=context.user,
         payload=payload,
+        ip_address=request.client.host if request.client else None,
     )
     return success_response(
         request,
@@ -174,16 +176,70 @@ async def assign_user_role(
     status_code=status.HTTP_204_NO_CONTENT,
     summary="ADM-05 - Thu hồi vai trò",
 )
-async def remove_user_role(
+async def revoke_user_role(
+    request: Request,
     user_id: int,
     role_id: int,
     context: AdminContext,
     session: Annotated[AsyncSession, Depends(get_db)],
-) -> Response:
+):
     await role_service.remove_role(
         session,
         actor=context.user,
         user_id=user_id,
         role_id=role_id,
+        ip_address=request.client.host if request.client else None,
     )
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    await role_service.remove_role(    
+        session,
+        actor=context.user,
+        user_id=user_id,
+        role_id=role_id,
+    )
+
+
+@admin_router.post(
+    "/{user_id}/reset-password",
+    summary="Admin đặt lại mật khẩu người dùng",
+)
+async def reset_user_password(
+    request: Request,
+    user_id: int,
+    payload: AdminPasswordResetRequest,
+    context: AdminContext,
+    session: AsyncSession = Depends(get_db),
+):
+    await user_service.reset_admin_user_password(
+        session,
+        user_id=user_id,
+        actor=context.user,
+        payload=payload,
+        ip_address=request.client.host if request.client else None,
+    )
+
+    return success_response(
+        request,
+        data=None,
+        message="Đặt lại mật khẩu thành công. Tài khoản cần đăng nhập lại.",
+    )
+
+async def reset_user_password(
+    request: Request,
+    user_id: int,
+    payload: AdminPasswordResetRequest,
+    context: AdminContext,
+    session: AsyncSession = Depends(get_db),
+):
+    await user_service.reset_admin_user_password(
+        session,
+        user_id=user_id,
+        actor=context.user,
+        payload=payload,
+        ip_address=request.client.host if request.client else None,
+    )
+
+    return success_response(
+        request,
+        data=None,
+        message="Đặt lại mật khẩu thành công. Tài khoản cần đăng nhập lại.",
+    )

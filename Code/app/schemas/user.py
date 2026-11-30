@@ -71,6 +71,15 @@ class ProfileUpdateRequest(BaseModel):
             raise ValueError("Cần cung cấp ít nhất full_name hoặc phone")
         return self
 
+class AdminPasswordResetRequest(BaseModel):
+    new_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Mật khẩu mới không được để trống")
+        return value
 
 class AdminUserCreateRequest(BaseModel):
     email: EmailStr = Field(max_length=254)
@@ -108,10 +117,18 @@ class AdminUserCreateRequest(BaseModel):
 
 
 class AdminUserUpdateRequest(BaseModel):
+    email: EmailStr | None = Field(default=None, max_length=254)
     full_name: str | None = Field(default=None, max_length=150)
     phone: str | None = Field(default=None, max_length=30)
     department_id: PositiveInt | None = None
     is_active: bool | None = None
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: EmailStr | None) -> str:
+        if value is None:
+            raise ValueError("Email không được là null")
+        return str(value).strip().lower()
 
     @field_validator("full_name")
     @classmethod
@@ -137,7 +154,13 @@ class AdminUserUpdateRequest(BaseModel):
 
     @model_validator(mode="after")
     def require_at_least_one_field(self):
-        allowed_fields = {"full_name", "phone", "department_id", "is_active"}
+        allowed_fields = {
+            "email",
+            "full_name",
+            "phone",
+            "department_id",
+            "is_active",
+        }
         if not self.model_fields_set.intersection(allowed_fields):
             raise ValueError("Cần cung cấp ít nhất một trường để cập nhật")
         return self

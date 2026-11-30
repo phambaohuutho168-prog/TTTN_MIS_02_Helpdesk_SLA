@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -44,16 +45,9 @@ app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/", include_in_schema=False)
-async def home_page(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="index.html",
-        context={
-            "app_name": settings.APP_NAME,
-            "db_status": "PostgreSQL configured",
-            "redis_status": "Redis configured",
-        },
-    )
+async def home_page():
+    return RedirectResponse(url="/portal", status_code=302)
+
 
 
 @app.get("/dashboard", include_in_schema=False)

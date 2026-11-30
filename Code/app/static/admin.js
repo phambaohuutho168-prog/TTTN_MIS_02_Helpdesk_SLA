@@ -48,6 +48,10 @@ function initializeAdminPage() {
     elements.editIsActive = document.getElementById("user-edit-is-active",);
     elements.editMeta = document.getElementById("user-edit-meta",);
     elements.editSubmit = document.getElementById("user-edit-submit",);
+    elements.editNewPassword = document.getElementById("user-edit-new-password",);
+    elements.editConfirmPassword = document.getElementById("user-edit-confirm-password",);
+    elements.editResetPassword = document.getElementById("user-edit-reset-password",);
+    elements.editResetPassword.addEventListener("click", handleResetUserPassword,);
     elements.editClose.addEventListener("click",closeUserEdit,);
     elements.editDialog.addEventListener("click",handleUserEditBackdrop,);
     elements.editForm.addEventListener("submit",handleEditUser,);
@@ -757,6 +761,12 @@ function renderUserEdit(user) {
     elements.editError.hidden = true;
     elements.editForm.hidden = false;
 
+    elements.editNewPassword.value = "";
+    elements.editConfirmPassword.value = "";
+    elements.editResetPassword.disabled = false;
+    elements.editResetPassword.textContent = "Đặt lại mật khẩu";
+
+
     protectCurrentAdminAccount();
 }
 
@@ -866,7 +876,86 @@ async function handleEditUser(event) {
     } finally {
         setEditBusy(false);
     }
+}    
+
+function setResetPasswordBusy(busy) {
+    elements.editNewPassword.disabled = busy;
+    elements.editConfirmPassword.disabled = busy;
+    elements.editResetPassword.disabled = busy;
+    elements.editResetPassword.textContent = busy
+        ? "Đang xử lý..."
+        : "Đặt lại mật khẩu";
 }
+
+async function handleResetUserPassword() {
+    const user = adminState.editingUser;
+
+    if (!user) {
+        showEditError("Không tìm thấy tài khoản cần đặt lại mật khẩu.");
+        return;
+    }
+
+    const password = elements.editNewPassword.value;
+    const confirmation = elements.editConfirmPassword.value;
+
+    if (!password.trim()) {
+        showEditError("Vui lòng nhập mật khẩu mới.");
+        return;
+    }
+
+    if (password.length < 8 || password.length > 128) {
+        showEditError("Mật khẩu phải có từ 8 đến 128 ký tự.");
+        return;
+    }
+
+    if (password !== confirmation) {
+        showEditError("Mật khẩu xác nhận không khớp.");
+        return;
+    }
+
+    const confirmed = window.confirm(
+        `Bạn có chắc muốn đặt lại mật khẩu cho tài khoản ${user.email}?`
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    setResetPasswordBusy(true);
+
+    try {
+        await apiRequest(
+            `/admin/users/${user.user_id}/reset-password`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    new_password: password,
+                }),
+            }
+        );
+
+        elements.editNewPassword.value = "";
+        elements.editConfirmPassword.value = "";
+
+        if (user.user_id === adminState.user?.user_id) {
+            clearStoredSession();
+            window.location.replace("/portal");
+            return;
+        }
+
+        elements.editMeta.textContent =
+            "Đặt lại mật khẩu thành công. Tài khoản cần đăng nhập lại.";
+        showEditError("");
+    } catch (error) {
+        showEditError(error.message);
+    } finally {
+        setResetPasswordBusy(false);
+    }
+}
+
 
 async function synchronizeUserRoles(
     userId,

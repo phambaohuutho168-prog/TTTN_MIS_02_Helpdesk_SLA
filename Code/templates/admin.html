@@ -1017,7 +1017,51 @@
 
                 <p id="user-edit-meta" class="field-help"></p>
 
-                <div class="form-actions">
+<fieldset class="admin-fieldset">
+    <legend>Đặt lại mật khẩu</legend>
+
+    <div class="admin-form-grid">
+        <div class="field-group">
+            <label for="user-edit-new-password">
+                Mật khẩu mới
+            </label>
+            <input
+                id="user-edit-new-password"
+                type="password"
+                minlength="8"
+                maxlength="128"
+                autocomplete="new-password"
+                placeholder="Tối thiểu 8 ký tự"
+            >
+        </div>
+
+        <div class="field-group">
+            <label for="user-edit-confirm-password">
+                Xác nhận mật khẩu mới
+            </label>
+            <input
+                id="user-edit-confirm-password"
+                type="password"
+                minlength="8"
+                maxlength="128"
+                autocomplete="new-password"
+                placeholder="Nhập lại mật khẩu mới"
+            >
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button
+            id="user-edit-reset-password"
+            class="button button--secondary"
+            type="button"
+        >
+            Đặt lại mật khẩu
+        </button>
+    </div>
+</fieldset>
+
+<div class="form-actions">
                     <button
                         id="user-edit-submit"
                         class="button button--primary"
