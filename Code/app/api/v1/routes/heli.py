@@ -151,6 +151,25 @@ class ClassificationInput(BaseModel):
     title: str = Field(min_length=5, max_length=255)
     description: str = Field(min_length=10, max_length=10000)
 
+def normalize_ticket_ai(result, data):
+    if not isinstance(result, dict):
+        raise ValueError('not_object')
+    if 'categories' in data and 'priorities' in data:
+        for field, catalog in [('category_id', 'categories'), ('priority_id', 'priorities')]:
+            value = result.get(field)
+            if isinstance(value, str) and re.fullmatch(r'[0-9]{1,18}', value.strip()):
+                value = int(value.strip())
+            if type(value) is not int or value not in {x['id'] for x in data[catalog]}:
+                raise ValueError('invalid_' + field)
+            result[field] = value
+        for field in ('reason', 'missing_info'):
+            if not isinstance(result.get(field), str):
+                raise ValueError('invalid_' + field)
+    else:
+        if not isinstance(result.get('analysis'), str) or not isinstance(result.get('solution'), str) or not result['solution'].strip():
+            raise ValueError('invalid_solution')
+    return result
+
 async def ticket_ai_generate(context, prompt, data):
     key = settings.HELI_API_KEY.get_secret_value()
     model = settings.HELI_MODEL
@@ -159,20 +178,41 @@ async def ticket_ai_generate(context, prompt, data):
     count = await redis_client.eval("local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n", 1, f"heli:rate:{context.user.user_id}")
     if count > 8:
         raise AppError(429, 'HELI_RATE_LIMIT', 'Vui lòng chờ một phút rồi thử lại.')
+    fields = {'category_id':'INTEGER','priority_id':'INTEGER','reason':'STRING','missing_info':'STRING'} if 'categories' in data else {'analysis':'STRING','solution':'STRING'}
+    schema = {'type':'OBJECT','properties':{k:{'type':v} for k,v in fields.items()},'required':list(fields)}
+    models = list(dict.fromkeys([model, 'gemini-3.1-flash-lite', 'gemini-flash-latest']))
     deadline = asyncio.get_running_loop().time() + 40
+    logger = logging.getLogger(__name__)
+    last = None
     async with httpx.AsyncClient(timeout=httpx.Timeout(12, connect=5)) as client:
-        for candidate in dict.fromkeys([model, 'gemini-3.1-flash-lite', 'gemini-flash-latest']):
-            remaining = deadline - asyncio.get_running_loop().time()
-            if remaining <= 0: break
-            try:
-                r = await asyncio.wait_for(client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{candidate}:generateContent', headers={'x-goog-api-key':key}, json={'systemInstruction':{'parts':[{'text':prompt}]},'contents':[{'role':'user','parts':[{'text':json.dumps(data,ensure_ascii=False)}]}],'generationConfig':{'maxOutputTokens':1600,'responseMimeType':'application/json'}}), timeout=min(12,remaining))
-                if r.status_code in (400,401,403): break
-                if r.status_code != 200: continue
-                parts = r.json()['candidates'][0]['content']['parts']
-                result = json.loads(''.join(p.get('text','') for p in parts if not p.get('thought')))
-                if isinstance(result,dict): return result
-            except (httpx.RequestError, asyncio.TimeoutError, ValueError, KeyError, IndexError, TypeError):
-                continue
+        for candidate in models:
+            for attempt in range(2):
+                remaining = deadline - asyncio.get_running_loop().time()
+                if remaining <= 0: break
+                try:
+                    r = await asyncio.wait_for(client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{candidate}:generateContent', headers={'x-goog-api-key':key}, json={'systemInstruction':{'parts':[{'text':prompt}]},'contents':[{'role':'user','parts':[{'text':json.dumps(data,ensure_ascii=False)}]}],'generationConfig':{'maxOutputTokens':4096,'responseMimeType':'application/json','responseSchema':schema}}), timeout=min(12,remaining))
+                    last = r.status_code
+                    if last != 200:
+                        logger.warning('HELI ticket model=%s HTTP=%s', candidate, last)
+                        if last in (401,403):
+                            raise AppError(503,'HELI_AUTH_ERROR','HELI không có quyền truy cập AI.')
+                        if last not in (408,500,502,503,504): break
+                    else:
+                        parts = r.json()['candidates'][0]['content']['parts']
+                        result = json.loads(''.join(p.get('text','') for p in parts if not p.get('thought')))
+                        return normalize_ticket_ai(result, data)
+                except (httpx.RequestError, asyncio.TimeoutError):
+                    last = 408
+                    logger.warning('HELI ticket model=%s transport error', candidate)
+                except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+                    last = 422
+                    logger.warning('HELI ticket model=%s invalid response', candidate)
+                if attempt == 0 and deadline - asyncio.get_running_loop().time() > 1:
+                    await asyncio.sleep(0.5)
+    if last == 429:
+        raise AppError(429,'HELI_QUOTA','AI đang bị giới hạn hạn mức. Vui lòng thử lại sau.')
+    if last == 422:
+        raise AppError(503,'AI_INVALID_SUGGESTION','AI chưa đưa ra gợi ý hợp lệ. Vui lòng xử lý thủ công.')
     raise AppError(503,'TICKET_AI_UNAVAILABLE','AI chưa thể đưa ra gợi ý. Bạn vẫn có thể xử lý thủ công.')
 
 @router.post('/classify-ticket')
