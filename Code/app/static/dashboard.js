@@ -349,7 +349,7 @@ async function loadDashboard() {
         state.reportQuery = query;
         const now = new Date();
         elements.lastUpdated.dateTime = now.toISOString();
-        elements.lastUpdated.textContent = now.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
+        elements.lastUpdated.textContent = now.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
         elements.dashboardAnnouncer.textContent = `Dashboard đã cập nhật. Tổng số ${overview.ticket_counts.total} ticket.`;
         showDashboardSuccess("Dữ liệu dashboard đã được cập nhật thành công.");
     } catch (error) {

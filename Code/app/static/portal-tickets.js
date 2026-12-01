@@ -587,8 +587,7 @@
         if (Number.isNaN(date.getTime())) return "—";
 
         return date.toLocaleString("vi-VN", {
-            dateStyle: "short",
-            timeStyle: "short",
+            day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
         });
     }
 
@@ -2674,7 +2673,7 @@
     }
 
     // TICKET_AI_V1
-    function aiText(id, text) { document.getElementById(id).textContent = text; }
+    function aiText(id, text) { const out=document.getElementById(id); out.replaceChildren(); if(!text)return; const msg=document.createElement('div'); const loading=text.includes('đang phân tích'); msg.className='heli-answer-message'+(loading?' is-loading':''); msg.textContent=text; out.append(msg); }
     // HELI_INLINE_VALIDATION_V1
     const heliFields = [
         ['ticket-create-title-input', 5, 'Vui lòng nhập tiêu đề.', 'Tiêu đề phải có ít nhất 5 ký tự.'],
@@ -2760,17 +2759,35 @@
             const output = 'ticket-ai-classify-result';
             const t = title.value.trim(), d = description.value.trim();
             if (!heliValidateInputs()) { aiText(output,''); return; }
-            button.disabled = true; aiText(output,'AI đang phân tích...');
+            button.disabled = true; aiText(output,'HELI đang phân tích...');
             try {
                 const result = await apiRequest('/heli/classify-ticket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:t,description:d})});
                 if (title.value.trim() !== t || description.value.trim() !== d || document.getElementById('ticket-create-form').hidden) { aiText(output,'Nội dung đã thay đổi. Hãy yêu cầu gợi ý lại.'); return; }
                 const c = [...category.options].find(o=>o.value===String(result.category_id));
                 const p = [...priority.options].find(o=>o.value===String(result.priority_id));
                 if (!c || !p) throw new Error('Danh mục đã thay đổi. Vui lòng thử lại.');
-                aiText(output,`Đề xuất: ${c.textContent} / ${p.textContent}\n${result.reason}\n${result.missing_info || ''}`);
-                const apply = document.createElement('button'); apply.type='button'; apply.className='button button--secondary'; apply.textContent='Áp dụng gợi ý';
-                apply.onclick=()=>{ if(title.value.trim()===t && description.value.trim()===d && !document.getElementById('ticket-create-form').hidden){category.value=c.value; priority.value=p.value; apply.remove();} else {aiText(output,'Nội dung đã thay đổi. Hãy yêu cầu gợi ý lại.');} };
-                document.getElementById(output).append(document.createElement('br'),apply);
+                const out = document.getElementById(output);
+                const make = (tag, cls, text) => { const e=document.createElement(tag); e.className=cls; if(text!==undefined)e.textContent=text; return e; };
+                const card=make('div','heli-answer-card heli-classify-card');
+                const head=make('div','heli-answer-head');
+                const logo=make('img','heli-answer-logo'); logo.src='/static/heli.svg'; logo.alt='';
+                const heading=make('div','heli-answer-heading'); heading.append(make('strong','','HELI – Gợi ý phân loại'),make('small','','Trợ lý thông minh Helpdesk & SLA')); head.append(logo,heading); card.append(head);
+                const grid=make('div','heli-classify-grid');
+                const level=(p.textContent.match(/\bP[1-4]\b/i)||[''])[0].toLowerCase();
+                for(const [label,value,cls] of [['Danh mục đề xuất',c.textContent,''],['Mức ưu tiên đề xuất',p.textContent,level]]){
+                    const tile=make('div','heli-classify-tile '+cls); tile.append(make('small','',label),make('strong','',value)); grid.append(tile);
+                }
+                card.append(grid);
+                for(const [num,label,body] of [['01','Phân tích của HELI',result.reason],['02','Thông tin cần bổ sung',result.missing_info]]){
+                    if(!body) continue;
+                    const section=make('div','heli-answer-section'); const labelNode=make('div','heli-answer-label'); labelNode.append(make('span','heli-answer-number',num),make('strong','',label)); section.append(labelNode,make('div','heli-answer-body',String(body))); card.append(section);
+                }
+                const footer=make('div','heli-answer-footer');
+                const note=make('small','','Gợi ý bởi AI. Vui lòng kiểm tra trước khi áp dụng.');
+                const retry=make('button','button button--secondary','Phân tích lại'); retry.type='button'; retry.onclick=()=>button.click();
+                const apply=make('button','button button--primary heli-classify-apply','Áp dụng gợi ý'); apply.type='button';
+                apply.onclick=()=>{ if(title.value.trim()===t && description.value.trim()===d && !document.getElementById('ticket-create-form').hidden){category.value=c.value; priority.value=p.value; apply.disabled=true; apply.textContent='✓ Đã áp dụng'; note.textContent='Đã cập nhật danh mục và mức ưu tiên.';} else {aiText(output,'Nội dung đã thay đổi. Hãy yêu cầu gợi ý lại.');} };
+                footer.append(note,retry,apply); card.append(footer); out.replaceChildren(card);
             } catch(e) { aiText(output,e.message); } finally { button.disabled=false; }
         } else {
             const id = listState.detailTicketId, generation = aiDetailGeneration;
