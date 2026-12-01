@@ -32,3 +32,24 @@ body:has(#portal-shell > #kb-section:target) nav a[href="/portal#kb-section"] {
 #kb-section .kb-content {line-height:1.7;}
 @media(max-width:850px){#kb-section .kb-controls{grid-template-columns:1fr 1fr;}}
 @media(max-width:520px){#kb-section .kb-controls{grid-template-columns:1fr;}}
+
+/* KB_CARD_LAYOUT_V2 */
+#kb-section .kb-summary{font-size:14px;color:#647086;margin:0 0 16px;font-weight:600}
+#kb-section .kb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#kb-section .kb-article{display:flex;flex-direction:column;gap:16px;padding:20px;border:1px solid #dce4ef;border-radius:14px;background:#fff;min-width:0;box-shadow:0 2px 6px #152c5010;transition:border-color .15s,box-shadow .15s}
+#kb-section .kb-article:hover{border-color:#91aaf0;box-shadow:0 5px 16px #152c5015}
+#kb-section .kb-article-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#kb-section .kb-category-tag{background:#edf2ff;color:#2454d5;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:600}
+#kb-section .kb-status{font-size:12px;color:#647086}
+#kb-section .kb-article-title,#kb-section .kb-read{background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left;font:inherit;color:#2454d5;white-space:normal;overflow-wrap:anywhere}
+#kb-section .kb-article-title{font-size:17px;font-weight:700;color:#17243a;line-height:1.5;flex:1;align-self:stretch}
+#kb-section .kb-article-title:hover,#kb-section .kb-read:hover{text-decoration:underline}
+#kb-section .kb-article-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #edf0f5;padding-top:12px;font-size:13px;color:#647086}
+#kb-section .kb-read{font-size:13px;font-weight:600}
+#kb-section .kb-pagination{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:24px;color:#647086;font-size:14px}
+#kb-section #kb-detail{background:#fff;border-color:#dce4ef;box-shadow:0 3px 12px #152c5010}
+#kb-section #kb-detail h3{font-size:24px;line-height:1.4;color:#17243a;margin:0 0 16px}
+#kb-section #kb-detail .kb-content{line-height:1.85;color:#334155}
+#kb-section #kb-detail button{margin:8px 8px 0 0}
+@media(max-width:1100px){#kb-section .kb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#kb-section .kb-grid{grid-template-columns:1fr}#kb-section .kb-article{padding:16px}}

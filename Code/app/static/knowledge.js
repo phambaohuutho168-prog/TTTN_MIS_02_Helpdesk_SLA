@@ -8,8 +8,26 @@ async function api(path,method="GET",data){const token=sessionStorage.getItem(ke
 function msg(s){$("kb-message").textContent=s;}
 function button(text,fn){const b=el("button",text);b.type="button";b.className="button button--secondary";b.onclick=()=>Promise.resolve().then(fn).catch(e=>msg(e.message));return b;}
 function fill(select,first){select.replaceChildren(new Option(first,""));for(const c of categories)select.add(new Option(c.category_name,c.category_id));}
-async function list(){const n=++seq;const params=new URLSearchParams({q:$("kb-search").value,manage:String(manage)});if($("kb-category").value)params.set("category_id",$("kb-category").value);const rows=await api("/knowledge?"+params);if(n!==seq)return;const out=$("kb-list");out.replaceChildren();if(!rows.length)out.append(el("p","Chưa có bài viết phù hợp."));for(const a of rows){const line=el("div");line.className="kb-row";line.append(button(a.title,()=>open(a.id)),el("span",`${categories.find(c=>c.category_id===a.category_id)?.category_name||"Chung"} · ${a.views} lượt xem${manage?" · "+({DRAFT:"Bản nháp",PUBLISHED:"Xuất bản",ARCHIVED:"Lưu trữ"}[a.status]):""}`));out.append(line);}}
-async function open(id){const a=await api("/knowledge/"+id);current=a;const d=$("kb-detail");d.replaceChildren(el("h3",a.title),el("p",a.content),el("p",`${a.helpful} lượt hữu ích`));d.children[1].className="kb-content";if(a.status==="PUBLISHED"){const b=button(a.voted?"Đã đánh giá":"Bài viết hữu ích",async()=>{await api("/knowledge/"+id+"/helpful","POST");b.disabled=true;b.textContent="Đã đánh giá";});b.disabled=a.voted;d.append(b);}if(isAdmin()||(staff()&&a.status==="DRAFT"&&a.author_id===JSON.parse(sessionStorage.getItem(key+"user")).user_id))d.append(button("Chỉnh sửa",()=>edit(a)));d.hidden=false;}
+let kbPage=1;
+function renderArticles(rows){
+ const out=$("kb-list");out.replaceChildren();
+ const summary=el("div",`${rows.length} bài viết${rows.length===100?" (giới hạn kết quả)":""}`);summary.className="kb-summary";out.append(summary);
+ if(!rows.length){out.append(el("p","Chưa có bài viết phù hợp."));return;}
+ const size=12,pages=Math.ceil(rows.length/size);kbPage=Math.min(kbPage,pages);
+ const grid=el("div");grid.className="kb-grid";
+ for(const a of rows.slice((kbPage-1)*size,kbPage*size)){
+ const card=el("article");card.className="kb-article";
+ const top=el("div");top.className="kb-article-top";
+ const cat=el("span",categories.find(c=>c.category_id===a.category_id)?.category_name||"Chung");cat.className="kb-category-tag";top.append(cat);
+ if(manage){const status=el("span",({DRAFT:"Bản nháp",PUBLISHED:"Xuất bản",ARCHIVED:"Lưu trữ"})[a.status]||a.status);status.className="kb-status";top.append(status);}
+ const title=button(a.title,()=>open(a.id));title.className="kb-article-title";
+ const footer=el("div");footer.className="kb-article-footer";footer.append(el("span",`${a.views} lượt xem`));const read=button("Đọc bài viết →",()=>open(a.id));read.className="kb-read";footer.append(read);
+ card.append(top,title,footer);grid.append(card);
+ }out.append(grid);
+ const nav=el("div");nav.className="kb-pagination";const prev=button("← Trước",()=>{kbPage--;renderArticles(rows);});prev.disabled=kbPage===1;const next=button("Sau →",()=>{kbPage++;renderArticles(rows);});next.disabled=kbPage===pages;nav.append(prev,el("span",`Trang ${kbPage} / ${pages}`),next);out.append(nav);
+}
+async function list(){const n=++seq;const params=new URLSearchParams({q:$("kb-search").value,manage:String(manage)});if($("kb-category").value)params.set("category_id",$("kb-category").value);const rows=await api("/knowledge?"+params);if(n!==seq)return;kbPage=1;renderArticles(rows);}
+async function open(id){const a=await api("/knowledge/"+id);current=a;const d=$("kb-detail");d.replaceChildren(el("h3",a.title),el("p",a.content),el("p",`${a.helpful} lượt hữu ích`));d.children[1].className="kb-content";if(a.status==="PUBLISHED"){const b=button(a.voted?"Đã đánh giá":"Bài viết hữu ích",async()=>{await api("/knowledge/"+id+"/helpful","POST");b.disabled=true;b.textContent="Đã đánh giá";});b.disabled=a.voted;d.append(b);}if(isAdmin()||(staff()&&a.status==="DRAFT"&&a.author_id===JSON.parse(sessionStorage.getItem(key+"user")).user_id))d.append(button("Chỉnh sửa",()=>edit(a)));d.hidden=false;d.scrollIntoView({block:"start",behavior:"smooth"});}
 function edit(a){editing=a;$("kb-form").hidden=false;$("kb-title").value=a?.title||"";$("kb-content").value=a?.content||"";$("kb-edit-category").value=a?.category_id||"";$("kb-status").value=a?.status||"DRAFT";$("kb-status").disabled=!isAdmin();$("kb-form").scrollIntoView({block:"nearest"});}
 async function init(){if(!sessionStorage.getItem(key+"accessToken"))return;$("kb-manage").hidden=!staff();$("kb-new").hidden=!staff();categories=await api("/categories");fill($("kb-category"),"Tất cả danh mục");fill($("kb-edit-category"),"Không phân loại");await list();}
 function safe(fn){return (...args)=>Promise.resolve().then(()=>fn(...args)).catch(e=>msg(e.message));}
