@@ -99,7 +99,7 @@
                         <h1>Dashboard</h1>
                         <p id="scope-description" class="muted">Theo dõi hiệu suất xử lý ticket và cam kết SLA.</p>
                     </div>
-                    <div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button id="report-xlsx" class="button button--secondary" type="button" disabled>Xuất Excel</button><button id="report-pdf" class="button button--secondary" type="button" disabled>Xuất PDF</button></div><p class="updated-at">Cập nhật: <time id="last-updated">—</time></p></div>
+                    <div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button id="heli-dashboard-insights-btn" class="button button--secondary" type="button" disabled>HELI phân tích KPI <img src="/static/heli.svg" alt="" aria-hidden="true" class="heli-btn-icon"></button><button id="report-xlsx" class="button button--secondary" type="button" disabled>Xuất Excel</button><button id="report-pdf" class="button button--secondary" type="button" disabled>Xuất PDF</button></div><p class="updated-at">Cập nhật: <time id="last-updated">—</time></p></div>
                 </section>
 
                 <form id="dashboard-filters" class="filter-panel" aria-label="Bộ lọc dashboard">
@@ -150,6 +150,8 @@
                     <span><strong>Đang tải dữ liệu</strong><small>Vui lòng chờ trong giây lát…</small></span>
                 </div>
                 <p id="dashboard-announcer" class="sr-only" aria-live="polite"></p>
+
+                <section id="heli-dashboard-insights" class="panel heli-insights-panel" aria-live="polite" hidden></section>
 
                 <section id="dashboard-content" aria-label="Các chỉ số dashboard">
                     <section class="status-legend" aria-labelledby="status-legend-title">

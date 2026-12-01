@@ -2701,17 +2701,49 @@
         if(event.target.id==='ticket-create-form') { heliFields.forEach(spec=>heliValidateField(spec,true)); aiText('ticket-ai-classify-result',''); }
     });
     let aiDetailGeneration = 0;
+    function setSuggestionBox(id, text, actions = []) {
+        const box = document.getElementById(id);
+        if (!box) return;
+        box.replaceChildren();
+        if (!text) {
+            box.hidden = true;
+            return;
+        }
+        const messageEl = document.createElement('div');
+        messageEl.textContent = text;
+        box.append(messageEl);
+        if (actions.length) {
+            const bar = document.createElement('div');
+            bar.className = 'heli-suggestion-box__actions';
+            for (const act of actions) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'button button--secondary button--small';
+                btn.textContent = act.label;
+                btn.onclick = () => act.onClick(btn, bar);
+                bar.append(btn);
+            }
+            box.append(bar);
+        }
+        box.hidden = false;
+    }
     function resetTicketAI() {
         aiDetailGeneration++;
         document.getElementById('ticket-ai-solution').hidden = true;
         aiText('ticket-ai-solution-result','');
         document.getElementById('ticket-ai-solution-btn').disabled = false;
+        setSuggestionBox('ticket-ai-assign-result', '');
+        const assignBtn = document.getElementById('ticket-ai-assign-btn');
+        if (assignBtn) assignBtn.disabled = false;
+        setSuggestionBox('ticket-ai-reply-result', '');
+        const replyBtn = document.getElementById('ticket-ai-reply-btn');
+        if (replyBtn) replyBtn.disabled = false;
     }
     function configureTicketAI(ticket) {
         document.getElementById('ticket-ai-solution').hidden = currentPrimaryRole() !== 'PROCESSOR';
     }
     document.addEventListener('click', async event => {
-        const button = event.target.closest('#ticket-ai-classify-btn, #ticket-ai-solution-btn');
+        const button = event.target.closest('#ticket-ai-classify-btn, #ticket-ai-solution-btn, #ticket-ai-assign-btn, #ticket-ai-reply-btn');
         if (!button || button.disabled) return;
         if (button.id === 'ticket-ai-classify-btn') {
             const title = document.getElementById('ticket-create-title-input');
@@ -2733,15 +2765,110 @@
                 apply.onclick=()=>{ if(title.value.trim()===t && description.value.trim()===d && !document.getElementById('ticket-create-form').hidden){category.value=c.value; priority.value=p.value; apply.remove();} else {aiText(output,'Nội dung đã thay đổi. Hãy yêu cầu gợi ý lại.');} };
                 document.getElementById(output).append(document.createElement('br'),apply);
             } catch(e) { aiText(output,e.message); } finally { button.disabled=false; }
-        } else {
+        } else if (button.id === 'ticket-ai-solution-btn') {
             const id = listState.detailTicketId, generation = aiDetailGeneration;
             if (!id || currentPrimaryRole() !== 'PROCESSOR') return;
             button.disabled=true; aiText('ticket-ai-solution-result','AI đang phân tích...');
             try {
                 const r=await apiRequest(`/heli/tickets/${id}/suggest-solution`,{method:'POST'});
                 if(generation!==aiDetailGeneration || !elements.detailDialog.open) return;
-                aiText('ticket-ai-solution-result',`Phân tích: ${r.analysis}\n\nHướng xử lý: ${r.solution}\n\nTài liệu tham khảo: ${(r.sources||[]).map(s=>s.title).join('; ') || 'Không có'}`);
+                const resultEl = document.getElementById('ticket-ai-solution-result');
+                resultEl.replaceChildren();
+                const body = document.createElement('div');
+                body.textContent = `Phân tích: ${r.analysis}\n\nHướng xử lý: ${r.solution}\n\nTài liệu tham khảo: ${(r.sources||[]).map(s=>s.title).join('; ') || 'Không có'}`;
+                resultEl.append(body);
+                const actions = [];
+                if (listState.detailTicket?.status?.status_code === 'IN_PROGRESS') {
+                    actions.push({
+                        label: 'Áp dụng vào kết quả xử lý',
+                        onClick: (btn) => {
+                            if (generation !== aiDetailGeneration || !elements.detailDialog.open) return;
+                            openWorkflowForm('RESOLVE');
+                            elements.workflowInput.value = r.solution;
+                            btn.remove();
+                        },
+                    });
+                }
+                if (!elements.commentForm.hidden) {
+                    actions.push({
+                        label: 'Áp dụng vào trao đổi',
+                        onClick: (btn) => {
+                            if (generation !== aiDetailGeneration || !elements.detailDialog.open) return;
+                            elements.commentContent.value = r.solution.slice(0, 4000);
+                            elements.commentContent.focus();
+                            btn.remove();
+                        },
+                    });
+                }
+                if (actions.length) {
+                    const bar = document.createElement('div');
+                    bar.className = 'heli-suggestion-box__actions';
+                    for (const act of actions) {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'button button--secondary button--small';
+                        btn.textContent = act.label;
+                        btn.onclick = () => act.onClick(btn);
+                        bar.append(btn);
+                    }
+                    resultEl.append(bar);
+                }
             } catch(e) { if(generation===aiDetailGeneration) aiText('ticket-ai-solution-result',e.message); } finally { if(generation===aiDetailGeneration) button.disabled=false; }
+        } else if (button.id === 'ticket-ai-assign-btn') {
+            const id = listState.detailTicketId, generation = aiDetailGeneration;
+            if (!id || currentPrimaryRole() !== 'ADMIN') return;
+            button.disabled = true;
+            setSuggestionBox('ticket-ai-assign-result', 'HELI đang phân tích nhân sự phù hợp...');
+            try {
+                const r = await apiRequest(`/heli/tickets/${id}/suggest-assignment`, { method: 'POST' });
+                if (generation !== aiDetailGeneration || !elements.detailDialog.open) return;
+                const option = [...elements.assignmentAssignee.options].find(o => o.value === String(r.assignee_id));
+                if (!option) throw new Error('Danh sách người xử lý đã thay đổi. Vui lòng thử lại.');
+                const text = `Đề xuất: ${r.assignee_name} (${r.assignee_email}) · ${r.open_tickets} ticket đang mở\n${r.reason}${r.workload_note ? '\n' + r.workload_note : ''}`;
+                setSuggestionBox('ticket-ai-assign-result', text, [{
+                    label: 'Áp dụng gợi ý',
+                    onClick: (btn) => {
+                        if (generation !== aiDetailGeneration || !elements.detailDialog.open) return;
+                        elements.assignmentAssignee.value = option.value;
+                        elements.assignmentReason.value = r.reason || '';
+                        btn.remove();
+                    },
+                }]);
+            } catch (e) {
+                if (generation === aiDetailGeneration) setSuggestionBox('ticket-ai-assign-result', e.message);
+            } finally {
+                if (generation === aiDetailGeneration) button.disabled = false;
+            }
+        } else if (button.id === 'ticket-ai-reply-btn') {
+            const id = listState.detailTicketId, generation = aiDetailGeneration;
+            if (!id || elements.commentForm.hidden) return;
+            const draft = elements.commentContent.value.trim();
+            const visibility = elements.commentVisibilityGroup.hidden ? 'PUBLIC' : elements.commentVisibility.value;
+            button.disabled = true;
+            setSuggestionBox('ticket-ai-reply-result', 'HELI đang soạn gợi ý phản hồi...');
+            try {
+                const r = await apiRequest(`/heli/tickets/${id}/suggest-reply`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ draft, visibility }),
+                });
+                if (generation !== aiDetailGeneration || !elements.detailDialog.open) return;
+                const refs = (r.sources || []).map(s => s.title).join('; ');
+                const text = `Đề xuất nội dung trao đổi:\n${r.reply}${r.missing_info ? '\n\nLưu ý thông tin cần hỏi thêm: ' + r.missing_info : ''}${refs ? '\n\nTài liệu tham khảo: ' + refs : ''}`;
+                setSuggestionBox('ticket-ai-reply-result', text, [{
+                    label: 'Áp dụng gợi ý',
+                    onClick: (btn) => {
+                        if (generation !== aiDetailGeneration || !elements.detailDialog.open) return;
+                        elements.commentContent.value = r.reply;
+                        elements.commentContent.focus();
+                        btn.remove();
+                    },
+                }]);
+            } catch (e) {
+                if (generation === aiDetailGeneration) setSuggestionBox('ticket-ai-reply-result', e.message);
+            } finally {
+                if (generation === aiDetailGeneration) button.disabled = false;
+            }
         }
     });
 

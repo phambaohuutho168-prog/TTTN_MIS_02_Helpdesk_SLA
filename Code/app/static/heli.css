@@ -1,3 +1,15 @@
 #heli-widget[hidden],#heli-panel[hidden],#heli-greeting[hidden]{display:none!important}#heli-widget{position:fixed;right:22px;bottom:22px;z-index:1000;font:inherit;color:#17233b}#heli-launch{display:flex;align-items:center;gap:10px;margin-left:auto;border:0;background:#fff;border-radius:40px;padding:6px 14px 6px 6px;box-shadow:0 5px 24px #17233b33;cursor:pointer;color:#2454d5;font-weight:700}#heli-launch img{width:58px;height:58px;background:#eaf2ff;border-radius:50%}#heli-greeting{background:white;border-radius:14px;padding:12px;box-shadow:0 4px 20px #17233b22;margin-bottom:10px;max-width:250px}#heli-panel{width:min(370px,calc(100vw - 44px));background:white;border:1px solid #dbe3ef;border-radius:18px;overflow:hidden;box-shadow:0 12px 40px #17233b33;margin-bottom:12px}#heli-head{background:#2454d5;color:white;padding:14px;display:flex;align-items:center;gap:10px}#heli-head img{width:42px;background:#eaf2ff;border-radius:50%}#heli-head button{margin-left:auto;background:transparent;color:white;border:0;font-size:24px;cursor:pointer}#heli-log{height:min(310px,40vh);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}.heli-msg{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef3fa;padding:10px;border-radius:12px;max-width:95%;font-size:14px}.heli-user{align-self:flex-end;background:#2454d5;color:white}#heli-form{display:flex;gap:8px;padding:12px}#heli-input{min-width:0;flex:1;border:1px solid #ccd5e1;border-radius:8px;padding:10px}#heli-form button{background:#2454d5;color:white;border:0;border-radius:8px;padding:10px;cursor:pointer}#heli-note{font-size:11px;color:#64748b;padding:0 12px 12px}
 /* HELI Conversation Memory 1.2 */
 #heli-head #heli-new{margin-left:auto;font-size:22px}#heli-head #heli-close{margin-left:0}#heli-head button:focus-visible{outline:2px solid white;outline-offset:2px}
+/* HELI AI Extension Styles */
+.heli-btn-icon{display:inline-block;width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-left:4px;flex-shrink:0}
+.heli-field-invalid,.heli-field-invalid:focus{border-color:#dc2626!important;box-shadow:0 0 0 2px rgba(220,38,38,.12)!important}
+.heli-inline-error{color:#b91c1c;font-size:13px;margin-top:6px}
+.heli-suggestion-box{margin-top:12px;padding:12px 14px;border:1px solid #dbe3ef;border-radius:10px;background:#f8faff;color:#17233b;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.heli-suggestion-box[hidden]{display:none!important}
+.heli-suggestion-box__actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.heli-insights-panel{margin:0 0 18px;border-left:4px solid #2454d5}
+.heli-insights-panel[hidden]{display:none!important}
+.heli-insights-body{display:grid;gap:12px;font-size:14px;line-height:1.6;color:#1e293b}
+.heli-insights-block{padding:12px 14px;border-radius:10px;background:#f8faff;border:1px solid #e2e8f0;white-space:pre-wrap;overflow-wrap:anywhere}
+.heli-insights-block strong{display:block;margin-bottom:4px;color:#17233b;font-size:13px}

@@ -35,6 +35,8 @@ function initialize() {
     cacheElements();
     document.getElementById("report-xlsx").addEventListener("click", () => exportDashboardReport("xlsx"));
     document.getElementById("report-pdf").addEventListener("click", () => exportDashboardReport("pdf"));
+    const heliInsightsBtn = document.getElementById("heli-dashboard-insights-btn");
+    if (heliInsightsBtn) heliInsightsBtn.addEventListener("click", analyzeDashboardWithHeli);
     setDefaultDates();
     elements.loginForm.addEventListener("submit", handleLogin);
     elements.dashboardFilters.addEventListener("submit", handleFilterSubmit);
@@ -105,6 +107,8 @@ function storeSession(tokenData) {
 
 function clearSession() {
     state.reportQuery = null;
+    state.analyzingHeli = false;
+    hideHeliInsights();
     syncReportButtons();
     state.accessToken = null;
     state.refreshToken = null;
@@ -690,8 +694,70 @@ async function exportDashboardReport(format) {
     finally { state.exporting=false; syncReportButtons(); }
 }
 function syncReportButtons() {
-    for (const id of ['report-xlsx','report-pdf']) {
+    for (const id of ['report-xlsx','report-pdf','heli-dashboard-insights-btn']) {
         const button=document.getElementById(id);
-        if(button) button.disabled=state.loading || state.exporting || state.reportQuery == null || !state.accessToken;
+        if(button) button.disabled=state.loading || state.exporting || state.analyzingHeli || state.reportQuery == null || !state.accessToken;
+    }
+}
+function hideHeliInsights() {
+    const panel = document.getElementById("heli-dashboard-insights");
+    if (!panel) return;
+    panel.replaceChildren();
+    panel.hidden = true;
+}
+function createInsightBlock(titleText, bodyText) {
+    const block = document.createElement("div");
+    block.className = "heli-insights-block";
+    const strong = document.createElement("strong");
+    strong.textContent = titleText;
+    const text = document.createElement("div");
+    text.textContent = bodyText || "Chưa có dữ liệu nổi bật.";
+    block.append(strong, text);
+    return block;
+}
+async function analyzeDashboardWithHeli() {
+    if (!state.accessToken || !dashboardRole() || state.loading || state.analyzingHeli || state.reportQuery == null) return;
+    const panel = document.getElementById("heli-dashboard-insights");
+    if (!panel) return;
+    state.analyzingHeli = true;
+    syncReportButtons();
+    panel.replaceChildren();
+    const loadingText = document.createElement("p");
+    loadingText.textContent = "HELI đang phân tích chỉ số KPI và hiệu suất SLA...";
+    panel.append(loadingText);
+    panel.hidden = false;
+    try {
+        const data = await apiRequest(`/heli/dashboard-insights?${state.reportQuery}`, { method: "POST" });
+        const header = document.createElement("header");
+        header.className = "panel-header";
+        const headingWrap = document.createElement("div");
+        const eyebrow = document.createElement("p");
+        eyebrow.className = "eyebrow";
+        eyebrow.textContent = "HELI INSIGHTS";
+        const heading = document.createElement("h2");
+        heading.textContent = "Phân tích KPI & SLA";
+        headingWrap.append(eyebrow, heading);
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "button button--secondary button--small";
+        closeBtn.textContent = "Đóng";
+        closeBtn.addEventListener("click", hideHeliInsights);
+        header.append(headingWrap, closeBtn);
+        const body = document.createElement("div");
+        body.className = "heli-insights-body";
+        body.append(
+            createInsightBlock("Tổng quan vận hành", data.summary),
+            createInsightBlock("Điểm nghẽn & rủi ro SLA", data.risks),
+            createInsightBlock("Khuyến nghị ưu tiên", data.recommendations),
+        );
+        panel.replaceChildren(header, body);
+    } catch (error) {
+        panel.replaceChildren();
+        const errEl = document.createElement("p");
+        errEl.textContent = error.message;
+        panel.append(errEl);
+    } finally {
+        state.analyzingHeli = false;
+        syncReportButtons();
     }
 }
