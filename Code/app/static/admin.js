@@ -537,8 +537,7 @@ function formatDateTime(value) {
     if (Number.isNaN(date.getTime())) return "—";
 
     return new Intl.DateTimeFormat("vi-VN", {
-        dateStyle: "short",
-        timeStyle: "short",
+        day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
     }).format(date);
 }
 
@@ -1427,7 +1426,7 @@ window.addEventListener('admin:authenticated', () => {
   try {const data=await apiRequest('/admin/sla-policies'); $('rows').replaceChildren();$('history').replaceChildren();
    for(const item of data){const p=item.current,tr=$('rows').insertRow();cell(tr,item.priority_code+' – '+item.priority_name);cell(tr,p?.version_no);cell(tr,p?.response_target_minutes);cell(tr,p?.resolution_target_minutes);cell(tr,p?p.warning_percent+'%':null);cell(tr,p?p.escalation_percent+'%':null);
     const b=document.createElement('button');b.type='button';b.className='button button--secondary';b.textContent=p?'Chỉnh sửa':'Tạo chính sách';b.disabled=!item.is_active;b.onclick=()=>{selected=item;$('title').textContent=item.priority_name;fields.forEach((f,i)=>{$(f).value=p?.[keys[i]]??[30,240,80,150][i];});form.hidden=false;};tr.insertCell().append(b);
-    for(const h of item.history){const line=document.createElement('p');line.textContent=`${item.priority_code} | v${h.version_no} | ${h.response_target_minutes}/${h.resolution_target_minutes} phút | ${h.warning_percent}% / ${h.escalation_percent}% | ${new Date(h.effective_from).toLocaleString('vi-VN')} – ${h.effective_to?new Date(h.effective_to).toLocaleString('vi-VN'):'Chưa kết thúc'}`;$('history').append(line);}
+    for(const h of item.history){const line=document.createElement('p');line.textContent=`${item.priority_code} | v${h.version_no} | ${h.response_target_minutes}/${h.resolution_target_minutes} phút | ${h.warning_percent}% / ${h.escalation_percent}% | ${new Date(h.effective_from).toLocaleString('vi-VN', {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", second: "2-digit"})} – ${h.effective_to?new Date(h.effective_to).toLocaleString('vi-VN', {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", second: "2-digit"}):'Chưa kết thúc'}`;$('history').append(line);}
    } msg('');
   }catch(e){msg(e.message+' (HTTP '+(e.status||'—')+')');}
  }
@@ -1454,7 +1453,7 @@ window.addEventListener('admin:authenticated',()=>{
    const data=await apiRequest('/admin/operating-settings/history?'+params);
    for(const item of data.items){
     const tr=rows.insertRow(), label=document.querySelector('label[for="setting-'+item.key+'"]');
-    const values=[new Date(item.created_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),item.actor+(item.email?' ('+item.email+')':''),label?.textContent||item.key,fmt(item.old),fmt(item.new)];
+    const values=[new Date(item.created_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh', day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", second: "2-digit"}),item.actor+(item.email?' ('+item.email+')':''),label?.textContent||item.key,fmt(item.old),fmt(item.new)];
     values.forEach((v,i)=>{const td=tr.insertCell();td.textContent=v;if(i===3)td.className='oh-old';if(i===4)td.className='oh-new';});
    }
    status.textContent=data.total?`Trang ${page} / ${Math.ceil(data.total/20)} · ${data.total} thay đổi`:'Không có thay đổi phù hợp.';
