@@ -2212,3 +2212,15 @@ h1 {
         width: 100%;
     }
 }
+
+/* HELI solution result */
+.heli-answer-card{border:1px solid #cbdaf3;border-radius:14px;overflow:hidden;background:#fff;color:#172338;white-space:normal;line-height:1.6;min-width:0}
+.heli-answer-head{display:flex;align-items:center;gap:12px;padding:16px;background:#edf3ff;color:#214aa5}
+.heli-answer-logo{width:42px;height:42px;object-fit:contain;flex:none}
+.heli-answer-heading{display:grid;gap:2px;min-width:0}.heli-answer-heading small{color:#64748b;font-size:12px}
+.heli-answer-section{padding:16px 18px;border-bottom:1px solid #e5ebf4}
+.heli-answer-label{display:flex;align-items:center;gap:10px;margin-bottom:8px;color:#214aa5}
+.heli-answer-number{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#edf3ff;font-size:12px;font-weight:700;flex:none}
+.heli-answer-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.heli-answer-footer{padding:14px 18px;background:#f8fafc;display:flex;flex-wrap:wrap;align-items:center;gap:12px}.heli-answer-footer small{flex:1 1 220px;color:#64748b;font-size:12px}.heli-answer-copy{max-width:100%;white-space:normal}
+@media(max-width:480px){.heli-answer-section,.heli-answer-footer,.heli-answer-head{padding:12px}.heli-answer-copy{width:100%}}

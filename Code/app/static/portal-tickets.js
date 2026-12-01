@@ -2718,6 +2718,27 @@
     document.addEventListener('reset', event=>{
         if(event.target.id==='ticket-create-form') { heliFields.forEach(spec=>heliValidateField(spec,true)); aiText('ticket-ai-classify-result',''); }
     });
+    function renderHeliSolution(r) {
+        const output = document.getElementById('ticket-ai-solution-result');
+        output.replaceChildren();
+        const make = (tag, cls, text) => { const e=document.createElement(tag); e.className=cls; if(text!==undefined) e.textContent=text; return e; };
+        const card=make('div','heli-answer-card');
+        const head=make('div','heli-answer-head');
+        const logo=make('img','heli-answer-logo'); logo.src='/static/heli.svg'; logo.alt='';
+        const heading=make('div','heli-answer-heading'); heading.append(make('strong','','Kết quả phân tích của HELI'),make('small','','Trợ lý thông minh Helpdesk & SLA'));
+        head.append(logo,heading); card.append(head);
+        const sources=Array.isArray(r.sources)?r.sources.map(s=>s && s.title).filter(Boolean):[];
+        const sections=[['01','Phân tích yêu cầu',String(r.analysis || 'Không có nội dung')],['02','Hướng xử lý đề xuất',String(r.solution || 'Không có nội dung')],['03','Tài liệu tham khảo',sources.join('\n') || 'Không có']];
+        for(const [num,title,body] of sections){
+            const section=make('div','heli-answer-section');
+            const label=make('div','heli-answer-label'); label.append(make('span','heli-answer-number',num),make('strong','',title));
+            section.append(label,make('div','heli-answer-body',body)); card.append(section);
+        }
+        const footer=make('div','heli-answer-footer');
+        const copy=make('button','button button--secondary heli-answer-copy','Sao chép kết quả'); copy.type='button';
+        copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(sections.map(s=>s[1]+': '+s[2]).join('\n\n'));copy.textContent='Đã sao chép';}catch{copy.textContent='Không thể sao chép';}});
+        footer.append(copy,make('small','','Nội dung do HELI tạo ra chỉ mang tính tham khảo. Hãy xác minh trước khi áp dụng.'));card.append(footer);output.append(card);
+    }
     let aiDetailGeneration = 0;
     function resetTicketAI() {
         aiDetailGeneration++;
@@ -2754,11 +2775,11 @@
         } else {
             const id = listState.detailTicketId, generation = aiDetailGeneration;
             if (!id || currentPrimaryRole() !== 'PROCESSOR') return;
-            button.disabled=true; aiText('ticket-ai-solution-result','AI đang phân tích...');
+            button.disabled=true; aiText('ticket-ai-solution-result','HELI đang phân tích...');
             try {
                 const r=await apiRequest(`/heli/tickets/${id}/suggest-solution`,{method:'POST'});
                 if(generation!==aiDetailGeneration || !elements.detailDialog.open) return;
-                aiText('ticket-ai-solution-result',`Phân tích: ${r.analysis}\n\nHướng xử lý: ${r.solution}\n\nTài liệu tham khảo: ${(r.sources||[]).map(s=>s.title).join('; ') || 'Không có'}`);
+                renderHeliSolution(r);
             } catch(e) { if(generation===aiDetailGeneration) aiText('ticket-ai-solution-result',e.message); } finally { if(generation===aiDetailGeneration) button.disabled=false; }
         }
     });
