@@ -53,6 +53,79 @@ async def listing(request: Request, context: AnyBusinessRoleContext, session: DB
     rows=(await session.scalars(stmt.order_by(Article.views.desc(),Article.id.desc()).limit(100))).all()
     return result(request,[{k:v for k,v in serialize(a).items() if k!="content"} for a in rows])
 
+
+# KB_EXCEL_V1
+from fastapi import UploadFile, File
+from fastapi.responses import StreamingResponse
+from io import BytesIO
+from zipfile import ZipFile
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Font, PatternFill, Alignment
+from pydantic import ValidationError
+
+@router.get('/excel/template')
+async def excel_template(context: ProcessorOrAdminContext, session: DB):
+    wb = Workbook(); ws = wb.active; ws.title = 'Bai viet'
+    ws.append(['Tiêu đề', 'Danh mục', 'Nội dung', 'Trạng thái'])
+    ws.append(['', '', '', ''])
+    for c in ws[1]:
+        c.font = Font(bold=True, color='FFFFFF'); c.fill = PatternFill('solid', fgColor='2454D1')
+    for col, width in zip('ABCD', [40, 25, 85, 20]): ws.column_dimensions[col].width = width
+    ws.freeze_panes = 'A2'
+    guide = wb.create_sheet('Huong dan')
+    guide.append(['Tối đa 100 bài; danh mục để trống nếu không phân loại.'])
+    guide.append(['Trạng thái: DRAFT hoặc PUBLISHED (chỉ Admin); mặc định DRAFT.'])
+    guide.append(['Danh mục đang hoạt động'])
+    for name in (await session.scalars(select(Category.category_name).where(Category.is_active.is_(True)))).all(): guide.append([name])
+    guide.column_dimensions['A'].width = 100
+    out = BytesIO(); wb.save(out); out.seek(0)
+    return StreamingResponse(out, media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', headers={'Content-Disposition':'attachment; filename="mau_bai_viet.xlsx"'})
+
+@router.post('/excel/import')
+async def excel_import(request: Request, context: ProcessorOrAdminContext, session: DB, file: UploadFile = File(...), preview: bool = True):
+    raw = await file.read(2 * 1024 * 1024 + 1)
+    await file.close()
+    if not (file.filename or '').lower().endswith('.xlsx') or len(raw) > 2 * 1024 * 1024:
+        raise AppError(400,'KB_EXCEL_INVALID','Chỉ nhận Excel .xlsx tối đa 2 MB.')
+    try:
+        with ZipFile(BytesIO(raw)) as archive:
+            if sum(x.file_size for x in archive.infolist()) > 20 * 1024 * 1024: raise ValueError()
+        wb = load_workbook(BytesIO(raw), read_only=True, data_only=False, keep_links=False)
+        try:
+            ws = wb.worksheets[0]
+            if (ws.max_row or 0) > 101 or (ws.max_column or 0) > 4: raise ValueError()
+            rows = list(ws.iter_rows(min_row=1, max_row=101, max_col=4, values_only=False))
+        finally: wb.close()
+        if not rows or [str(c.value or '').strip() for c in rows[0]] != ['Tiêu đề','Danh mục','Nội dung','Trạng thái']: raise ValueError()
+    except Exception:
+        raise AppError(400,'KB_EXCEL_INVALID','File không hợp lệ. Dùng đúng file mẫu, tối đa 100 dòng dữ liệu.')
+    cats = {c.category_name.strip().casefold():c.category_id for c in (await session.scalars(select(Category).where(Category.is_active.is_(True)))).all()}
+    seen = {t.strip().casefold() for t in (await session.scalars(select(Article.title))).all()}
+    report = []; valid = []
+    for number, cells in enumerate(rows[1:], 2):
+        values = [c.value for c in cells]
+        if all(v is None or not str(v).strip() for v in values): continue
+        title, category, content, status = [str(v).strip() if v is not None else '' for v in values]
+        status = status.upper() or 'DRAFT'; error = None
+        if any(getattr(c,'data_type',None) == 'f' for c in cells): error = 'Không chấp nhận công thức Excel.'
+        elif category and category.casefold() not in cats: error = 'Danh mục không tồn tại hoặc đã ngừng hoạt động.'
+        elif status not in ('DRAFT','PUBLISHED'): error = 'Trạng thái không hợp lệ.'
+        elif not admin(context) and status != 'DRAFT': error = 'Processor chỉ được nhập bản nháp.'
+        elif title.casefold() in seen: error = 'Trùng tiêu đề.'
+        else:
+            try: payload = ArticleInput(title=title, content=content, category_id=cats.get(category.casefold()), status=status)
+            except ValidationError: error = 'Tiêu đề 3–200 ký tự, nội dung 10–20.000 ký tự.'
+        if not error:
+            seen.add(title.casefold()); valid.append(payload)
+        report.append(dict(row=number,title=title[:200],category=category[:150],status=status[:20],error=error))
+    if not preview:
+        for payload in valid:
+            a = Article(author_id=context.user.user_id, views=0, **payload.model_dump()); session.add(a)
+            await session.flush()
+            await append_audit(session,action_code='KB_ARTICLE_CREATED',entity_type='KNOWLEDGE_ARTICLE',entity_id=a.id,actor_user_id=context.user.user_id,old_value=None,new_value=serialize(a))
+        await session.commit()
+    return result(request,dict(rows=report,valid=len(valid),skipped=len(report)-len(valid),created=0 if preview else len(valid)))
+
 @router.get("/{article_id}")
 async def detail(article_id:int, request:Request, context:AnyBusinessRoleContext, session:DB):
     a=await get_article(session,article_id,True)
