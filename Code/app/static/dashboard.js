@@ -173,6 +173,7 @@ async function startDashboard() {
     elements.authPanel.hidden = true;
     elements.dashboardShell.hidden = false;
     renderUser();
+    window.dispatchEvent(new Event("portal:authenticated"));
     setAssigneeForRole();
     try {
         await loadFilterOptions();
@@ -695,3 +696,11 @@ function syncReportButtons() {
         if(button) button.disabled=state.loading || state.exporting || state.reportQuery == null || !state.accessToken;
     }
 }
+window.addEventListener("portal:profile-updated", (event) => {
+    const user = event.detail?.user;
+    if (user && elements.userName) elements.userName.textContent = user.full_name;
+});
+window.addEventListener("portal:open-ticket", (event) => {
+    const id = Number(event.detail?.ticketId);
+    if (Number.isSafeInteger(id) && id > 0) location.href = "/portal?open_ticket=" + id;
+});

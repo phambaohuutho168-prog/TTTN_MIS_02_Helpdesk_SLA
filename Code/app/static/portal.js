@@ -58,6 +58,7 @@ function cacheElements() {
         "portal-description",
         "portal-message",
         "role-badge",
+        "dashboard-navigation-link",
         "admin-navigation-link",
     ];
 
@@ -179,6 +180,7 @@ function showLogin(message = "") {
     elements.authPanel.hidden = false;
     elements.portalShell.hidden = true;
     elements.sessionNavigation.hidden = true;
+    elements.dashboardNavigationLink.hidden = true;
     elements.adminNavigationLink.hidden = true;
     setLoginError(message);
 
@@ -196,6 +198,7 @@ function showPortal() {
     elements.currentUserName.textContent = state.user.full_name;
     elements.currentUserRole.textContent = roleLabel;
     elements.roleBadge.textContent = roleLabel;
+    elements.dashboardNavigationLink.hidden = role !== "ADMIN" && role !== "PROCESSOR";
     elements.adminNavigationLink.hidden = role !== "ADMIN";
 
     if (role === "ADMIN") {

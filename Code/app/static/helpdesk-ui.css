@@ -47,3 +47,22 @@
     outline-offset: 2px;
 }
 /* HELPDESK LOGOUT END */
+
+/* Hide top site-header and center login card vertically on login screen */
+body:has(#portal-shell[hidden]) > .site-header,
+body:has(#admin-shell[hidden]) > .site-header {
+    display: none;
+}
+
+body:has(#portal-shell[hidden]),
+body:has(#admin-shell[hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+}
+
+body:has(#portal-shell[hidden]) > .page-container,
+body:has(#admin-shell[hidden]) > .page-container {
+    margin: 0 auto;
+}

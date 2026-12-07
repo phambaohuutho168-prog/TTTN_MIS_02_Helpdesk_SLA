@@ -5,8 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>KPI Dashboard · {{ app_name }}</title>
+    <link rel="stylesheet" href="/static/portal.css?v=password-actions-2">
     <link rel="stylesheet" href="/static/dashboard.css">
-    <script src="/static/dashboard.js?v=dashboard-nav-2" defer></script>
+    <script src="/static/dashboard.js?v=dashboard-nav-3" defer></script>
+    <script defer src="/static/portal-notifications.js?v=admin-header1"></script>
+    <script defer src="/static/portal-profile.js?v=self-password-1"></script>
 <link rel="stylesheet" href="/static/password-visibility.css">
 <script defer src="/static/password-visibility.js"></script>
     <link rel="stylesheet" href="/static/helpdesk-ui.css?v=667e9d7bcf">
@@ -50,47 +53,119 @@
     </section>
 
     <div id="dashboard-shell" class="app-shell" hidden>
-        <aside class="sidebar" aria-label="Điều hướng chính">
-            <a class="brand" href="/dashboard" aria-label="Helpdesk Dashboard">
-                <span class="brand-mark">H</span>
-                <span class="brand-copy"><strong>HELPDESK</strong><small>SLA Management</small></span>
+        <header class="site-header">
+            <a class="brand" href="/portal">
+                <strong>HELPDESK</strong>
+                <span>SLA Management</span>
             </a>
 
-            <nav class="nav-list">
-                <a class="nav-link nav-link--active" href="/dashboard" aria-current="page">
-                    <span aria-hidden="true">▦</span> Dashboard
-                </a>
-                <a class="nav-link" href="/portal"><span aria-hidden="true">▤</span> Ticket</a>
-                <a class="nav-link" href="/portal#kb-section"><span aria-hidden="true">▣</span> Kho tri thức</a>
-                <a class="nav-link" href="/admin" data-dashboard-admin hidden><span aria-hidden="true">⚙</span> Quản trị hệ thống</a>
-            </nav>
-
-            <div class="sidebar-note">
-                <span class="status-dot" aria-hidden="true"></span>
-                Dữ liệu trực tiếp từ API
-            </div>
-        </aside>
-
-        <div class="workspace">
-            <header class="topbar">
-                <button id="menu-button" class="icon-button menu-button" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Mở điều hướng">☰</button>
-                <div>
-                    <p class="topbar-kicker">Helpdesk SLA</p>
-                    <strong>KPI Dashboard</strong>
-                </div>
-                <div id="global-search" hidden><div class="gs-field"><span aria-hidden="true">⌕</span><input id="gs-input" type="search" role="combobox" aria-label="Tìm kiếm toàn hệ thống" aria-autocomplete="list" aria-expanded="false" aria-controls="gs-results" placeholder="Tìm kiếm nhanh..." autocomplete="off" maxlength="200"><kbd>Ctrl K</kbd></div><div id="gs-results" role="listbox" hidden></div></div><div class="user-menu">
-                    <span class="avatar" id="user-initials" aria-hidden="true">--</span>
-                    <span class="user-copy"><strong id="user-name">—</strong><small id="user-role">—</small></span>
-                    <button id="logout-button" class="button button--ghost" type="button">Đăng xuất</button>
-                </div>
-            </header>
-
-            <nav id="mobile-nav" class="mobile-nav" aria-label="Điều hướng thu gọn" hidden>
-                <a href="/dashboard" aria-current="page">Dashboard</a>
+            <nav aria-label="Điều hướng chính">
                 <a href="/portal">Ticket</a>
                 <a href="/portal#kb-section">Kho tri thức</a>
-                <a href="/admin" data-dashboard-admin hidden>Quản trị hệ thống</a>
+                <a href="/dashboard" aria-current="page">Dashboard</a>
+                <a href="/admin" data-dashboard-admin hidden>Quản trị</a>
             </nav>
+
+            <div id="global-search" hidden><div class="gs-field"><span aria-hidden="true">⌕</span><input id="gs-input" type="search" role="combobox" aria-label="Tìm kiếm toàn hệ thống" aria-autocomplete="list" aria-expanded="false" aria-controls="gs-results" placeholder="Tìm kiếm nhanh..." autocomplete="off" maxlength="200"><kbd>Ctrl K</kbd></div><div id="gs-results" role="listbox" hidden></div></div>
+
+            <div class="session-navigation">
+                <button id="menu-button" class="icon-button menu-button" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Mở điều hướng">☰</button>
+                <div id="notification-center" class="notification-center">
+                    <button id="notification-toggle" class="button button--secondary notification-toggle" type="button" aria-expanded="false" aria-controls="notification-panel">
+                        <span aria-hidden="true">🔔</span>
+                        <span class="notification-toggle__label">Thông báo</span>
+                        <span id="notification-unread-count" class="notification-badge" aria-label="Thông báo chưa đọc" hidden>0</span>
+                    </button>
+
+                    <section id="notification-panel" class="notification-panel" aria-labelledby="notification-title" hidden>
+                        <header class="notification-panel__header">
+                            <div>
+                                <p class="eyebrow">HỘP THÔNG BÁO</p>
+                                <h2 id="notification-title">Thông báo của bạn</h2>
+                            </div>
+                            <button id="notification-mark-all" class="button button--secondary button--small" type="button">Đánh dấu tất cả đã đọc</button>
+                        </header>
+                        <div class="notification-toolbar">
+                            <label for="notification-filter">Hiển thị</label>
+                            <select id="notification-filter">
+                                <option value="">Tất cả</option>
+                                <option value="false">Chưa đọc</option>
+                                <option value="true">Đã đọc</option>
+                            </select>
+                        </div>
+                        <div id="notification-loading" class="notification-state" role="status" hidden>Đang tải thông báo...</div>
+                        <div id="notification-error" class="alert alert--error" role="alert" hidden></div>
+                        <div id="notification-empty" class="notification-state" hidden>Bạn chưa có thông báo phù hợp.</div>
+                        <ul id="notification-list" class="notification-list" aria-label="Danh sách thông báo" hidden></ul>
+                        <footer class="notification-pagination">
+                            <button id="notification-previous" class="button button--secondary button--small" type="button">Trang trước</button>
+                            <span id="notification-page-status">Trang 1/1</span>
+                            <button id="notification-next" class="button button--secondary button--small" type="button">Trang sau</button>
+                        </footer>
+                    </section>
+                </div>
+                <span class="avatar" id="user-initials" aria-hidden="true" hidden>--</span>
+                <div class="user-summary">
+                    <strong id="user-name">—</strong>
+                    <span id="user-role">—</span>
+                </div>
+                <button id="profile-open" class="button button--secondary" type="button">Hồ sơ</button>
+                <button id="logout-button" class="button button--secondary" type="button">Đăng xuất</button>
+            </div>
+        </header>
+
+        <dialog id="profile-dialog" class="ticket-detail-dialog">
+            <div class="ticket-detail-card profile-card">
+                <header class="ticket-detail-header">
+                    <div>
+                        <p class="eyebrow">HỒ SƠ CÁ NHÂN</p>
+                        <h2 id="profile-title">Thông tin tài khoản</h2>
+                    </div>
+                    <button id="profile-close" class="dialog-close" type="button" aria-label="Đóng hồ sơ">×</button>
+                </header>
+                <form id="profile-form">
+                    <div id="profile-error" class="alert alert--error" role="alert" hidden></div>
+                    <div id="profile-success" class="alert alert--success" role="status" hidden></div>
+                    <div class="profile-grid">
+                        <div class="field-group">
+                            <label for="profile-email">Email</label>
+                            <input id="profile-email" type="email" readonly>
+                        </div>
+                        <div class="field-group">
+                            <label for="profile-full-name">Họ và tên</label>
+                            <input id="profile-full-name" type="text" maxlength="150" required>
+                        </div>
+                        <div class="field-group">
+                            <label for="profile-phone">Số điện thoại</label>
+                            <input id="profile-phone" type="tel" maxlength="30">
+                        </div>
+                        <div class="field-group">
+                            <label for="profile-department">Phòng ban</label>
+                            <input id="profile-department" type="text" readonly>
+                        </div>
+                    </div>
+                    <section class="profile-role-section">
+                        <h3>Vai trò được cấp</h3>
+                        <div id="profile-role-list" class="role-checkbox-list" aria-label="Danh sách vai trò"></div>
+                        <p class="field-help">Liên hệ Quản trị viên nếu cần thay đổi vai trò hoặc phòng ban.</p>
+                    </section>
+                    <div class="form-actions profile-actions-sync">
+                        <button id="profile-submit" class="button button--primary" type="submit">Lưu hồ sơ</button>
+                        <button id="own-password-open" class="button button--secondary" type="button">Đổi mật khẩu</button>
+                        <button id="profile-cancel" class="button button--secondary" type="button">Hủy</button>
+                    </div>
+                </form>
+            </div>
+        </dialog>
+
+        <nav id="mobile-nav" class="mobile-nav" aria-label="Điều hướng thu gọn" hidden>
+            <a href="/portal">Ticket</a>
+            <a href="/portal#kb-section">Kho tri thức</a>
+            <a href="/dashboard" aria-current="page">Dashboard</a>
+            <a href="/admin" data-dashboard-admin hidden>Quản trị</a>
+        </nav>
+
+        <div class="workspace">
 
             <main id="dashboard-main" class="dashboard-main" tabindex="-1">
                 <section class="page-heading">
