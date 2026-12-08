@@ -1,0 +1,88 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Hình 3.38" id="0">
+    <mxGraphModel dx="1486" dy="788" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="s" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;rounded=1;arcSize=50;" value="Bắt đầu" vertex="1">
+          <mxGeometry height="32" width="210" x="245" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="n0" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;" value="Người dùng nhập email khôi phục" vertex="1">
+          <mxGeometry height="42" width="390" x="155" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n1" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;" value="Backend kiểm tra yêu cầu&lt;br&gt;Validation và Rate Limiting" vertex="1">
+          <mxGeometry height="42" width="390" x="155" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="n2" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;" value="Tạo thông tin xác thực khôi phục&lt;br&gt;Có thời hạn sử dụng" vertex="1">
+          <mxGeometry height="42" width="390" x="155" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;" value="Gửi liên kết qua Gmail SMTP&lt;br&gt;RESET_PUBLIC_URL" vertex="1">
+          <mxGeometry height="42" width="390" x="155" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;" value="Người dùng truy cập liên kết HTTPS&lt;br&gt;helpdesk-sla.tail7127bc.ts.net" vertex="1">
+          <mxGeometry height="42" width="390" x="155" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;Tailscale Funnel&lt;/b&gt;&lt;br&gt;Proxy → http://127.0.0.1:8000" vertex="1">
+          <mxGeometry height="42" width="390" x="155" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;" value="Backend xác minh yêu cầu&lt;br&gt;Kiểm tra thông tin xác thực và thời hạn" vertex="1">
+          <mxGeometry height="42" width="390" x="155" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="q" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;rhombus;" value="Yêu cầu&lt;br&gt;hợp lệ?" vertex="1">
+          <mxGeometry height="100" width="280" x="210" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="err" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;" value="Thông báo lỗi&lt;br&gt;Yêu cầu khôi phục lại" vertex="1">
+          <mxGeometry height="42" width="170" x="590" y="509" as="geometry" />
+        </mxCell>
+        <mxCell id="new" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;" value="Nhập, xác nhận và cập nhật mật khẩu mới&lt;br&gt;Kiểm tra và băm mật khẩu" vertex="1">
+          <mxGeometry height="42" width="390" x="155" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="endold" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;" value="Vô hiệu hóa phiên cũ&lt;br&gt;Đăng nhập lại" vertex="1">
+          <mxGeometry height="42" width="390" x="155" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="e" parent="1" style="html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=14;rounded=1;arcSize=50;" value="Kết thúc" vertex="1">
+          <mxGeometry height="32" width="210" x="245" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="a0" edge="1" parent="1" source="s" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;" target="n0" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" edge="1" parent="1" source="n0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;" target="n1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" edge="1" parent="1" source="n1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;" target="n2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" edge="1" parent="1" source="n2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;" target="n3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a4" edge="1" parent="1" source="n3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;" target="n4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a5" edge="1" parent="1" source="n4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;" target="n5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a6" edge="1" parent="1" source="n5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;" target="n6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a7" edge="1" parent="1" source="n6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;" target="q" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yes" edge="1" parent="1" source="q" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;" target="new" value="Có">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="no" edge="1" parent="1" source="q" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;" target="err" value="Không">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="retry" edge="1" parent="1" source="err" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" target="n0" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="next" edge="1" parent="1" source="new" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;" target="endold" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="last" edge="1" parent="1" source="endold" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;" target="e" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
