@@ -1,0 +1,57 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Hình 3.9" id="h39">
+    <mxGraphModel dx="1486" dy="1957" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="frame" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=15;dashed=1;verticalAlign=top;spacingTop=8;fontStyle=1;fillColor=none;" value="HỆ THỐNG HELPDESK SLA&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; – MÁY CHỦ WINDOWS" vertex="1">
+          <mxGeometry height="210" width="660" x="30" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="u" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=15;" value="&lt;b&gt;NGƯỜI DÙNG&lt;/b&gt;&lt;br&gt;Requester – Handler – Admin" vertex="1">
+          <mxGeometry height="55" width="330" x="195" y="-10" as="geometry" />
+        </mxCell>
+        <mxCell id="f" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=15;" value="&lt;b&gt;TAILSCALE FUNNEL&lt;/b&gt;&lt;br&gt;helpdesk-sla.tail7127bc.ts.net&lt;br&gt;HTTPS Reverse Proxy" vertex="1">
+          <mxGeometry height="75" width="460" x="130" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="a" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=15;" value="&lt;b&gt;FastAPI / Uvicorn&lt;/b&gt;&lt;br&gt;http://127.0.0.1:8000" vertex="1">
+          <mxGeometry height="55" width="360" x="180" y="275" as="geometry" />
+        </mxCell>
+        <mxCell id="h" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=15;" value="&lt;b&gt;HELI Service&lt;/b&gt;&lt;br&gt;Xử lý yêu cầu AI" vertex="1">
+          <mxGeometry height="50" width="285" x="55" y="365" as="geometry" />
+        </mxCell>
+        <mxCell id="p" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=15;" value="&lt;b&gt;Password Recovery Service&lt;/b&gt;&lt;br&gt;Khôi phục mật khẩu" vertex="1">
+          <mxGeometry height="50" width="285" x="380" y="365" as="geometry" />
+        </mxCell>
+        <mxCell id="g" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=15;" value="&lt;b&gt;GEMINI API&lt;/b&gt;&lt;br&gt;Dịch vụ trí tuệ nhân tạo" vertex="1">
+          <mxGeometry height="60" width="285" x="55" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="s" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=15;" value="&lt;b&gt;GMAIL SMTP&lt;/b&gt;&lt;br&gt;Dịch vụ gửi email" vertex="1">
+          <mxGeometry height="60" width="285" x="380" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="u" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="f" value="HTTPS">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="f" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="a" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WX8bOAPWXnEv_x8FSDYI-1" connectable="0" parent="e2" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;fontFamily=Times New Roman;fontSize=13;fontColor=#000000;labelBackgroundColor=#ffffff;" value="HTTP Proxy :8000" vertex="1">
+          <mxGeometry relative="1" x="-0.5278" y="-1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="h" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="p" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="h" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;startArrow=block;startFill=1;" target="g" value="HTTPS / JSON / HTTPX">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="p" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="s" value="SMTP / STARTTLS">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
